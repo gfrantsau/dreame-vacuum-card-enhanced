@@ -1185,6 +1185,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this.renderRoot.querySelectorAll(".map-rooms").forEach(updateFade);
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog) {
+      dialog.style.colorScheme = this._hass?.themes?.darkMode ? "dark" : "light";
       if (this._sheet && !dialog.open) dialog.showModal();
       else if (!this._sheet && dialog.open) dialog.close();
     }

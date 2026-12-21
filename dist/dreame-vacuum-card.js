@@ -745,7 +745,9 @@ var Te=globalThis,He=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
     border: none;
     overflow: hidden;
     border-radius: var(--ha-dialog-border-radius, var(--ha-border-radius-3xl, 24px));
-    background: var(--ha-dialog-surface-background, var(--card-background-color, #fff));
+    /* Keep sheets readable even when the host theme uses a transparent/glass card surface. */
+    background: Canvas;
+    color-scheme: light dark;
     color: var(--primary-text-color);
     box-shadow: var(--ha-box-shadow-l, 0 16px 32px -6px rgba(0, 0, 0, 0.2));
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
@@ -761,7 +763,9 @@ var Te=globalThis,He=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
     animation: dialog-in var(--ha-animation-duration-normal, 250ms) ease-out;
   }
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.32);
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
   }
   @keyframes dialog-in {
     from {
@@ -2507,7 +2511,7 @@ var Te=globalThis,He=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
         ${n[r.name]?l`<span class="dot"></span>`:u}
         <ha-icon icon=${r.icon}></ha-icon><span>${this.t(`sheet.${r.name}`)}</span>
       </button>`)}
-    </div>`}_openSheet(e){this._options.close(),e!=="remote"&&this._remoteHalt(!0),this._sheet=e,this.confirming=void 0,this.requestUpdate()}_closeSheet(){this._options.close(),this._remoteHalt(!0),this._sheet=void 0,this.confirming=void 0,this.requestUpdate()}updated(){this._scrollStripToCurrent(),this._onSheetSwitched(),this.renderRoot.querySelectorAll(".map-rooms").forEach(we);let e=this.renderRoot.querySelector("dialog");e&&(this._sheet&&!e.open?e.showModal():!this._sheet&&e.open&&e.close())}_selectMenu(){let e=this.menuFor,t=this.st(e),n=e?this.value(e):void 0,r=t?.attributes.options??[],s=t&&e?r.map(a=>l`<button
+    </div>`}_openSheet(e){this._options.close(),e!=="remote"&&this._remoteHalt(!0),this._sheet=e,this.confirming=void 0,this.requestUpdate()}_closeSheet(){this._options.close(),this._remoteHalt(!0),this._sheet=void 0,this.confirming=void 0,this.requestUpdate()}updated(){this._scrollStripToCurrent(),this._onSheetSwitched(),this.renderRoot.querySelectorAll(".map-rooms").forEach(we);let e=this.renderRoot.querySelector("dialog");e&&(e.style.colorScheme=this._hass?.themes?.darkMode?"dark":"light",this._sheet&&!e.open?e.showModal():!this._sheet&&e.open&&e.close())}_selectMenu(){let e=this.menuFor,t=this.st(e),n=e?this.value(e):void 0,r=t?.attributes.options??[],s=t&&e?r.map(a=>l`<button
           class="menu-option"
           role="option"
           aria-selected=${a===n?"true":"false"}

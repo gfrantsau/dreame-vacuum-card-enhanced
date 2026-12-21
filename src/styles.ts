@@ -754,7 +754,9 @@ export const cardStyles = css`
     border: none;
     overflow: hidden;
     border-radius: var(--ha-dialog-border-radius, var(--ha-border-radius-3xl, 24px));
-    background: var(--ha-dialog-surface-background, var(--card-background-color, #fff));
+    /* Keep sheets readable even when the host theme uses a transparent/glass card surface. */
+    background: Canvas;
+    color-scheme: light dark;
     color: var(--primary-text-color);
     box-shadow: var(--ha-box-shadow-l, 0 16px 32px -6px rgba(0, 0, 0, 0.2));
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
@@ -770,7 +772,9 @@ export const cardStyles = css`
     animation: dialog-in var(--ha-animation-duration-normal, 250ms) ease-out;
   }
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.32);
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
   }
   @keyframes dialog-in {
     from {
