@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://github.com/fabioscarparo/dreame-vacuum-card/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/fabioscarparo/dreame-vacuum-card?label=Release&color=009688"></a>
   <a href="https://www.home-assistant.io/integrations/marketplace/"><img alt="HACS Default" src="https://img.shields.io/badge/HACS-Default-41BDF5?logo=homeassistantcommunitystore&logoColor=fff"></a>
-  <a href="https://www.home-assistant.io/"><img alt="Home Assistant 2025.1+" src="https://img.shields.io/badge/Home_Assistant-2025.1%2B-18BCF2?logo=homeassistant&logoColor=fff"></a>
+  <a href="https://www.home-assistant.io/"><img alt="Home Assistant 2025.1+" src="https://img.shields.io/badge/Home_Assistant-2026.3%2B-18BCF2?logo=homeassistant&logoColor=fff"></a>
   <a href="https://www.typescriptlang.org/"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-333"></a>
 </p>
