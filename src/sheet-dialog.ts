@@ -71,9 +71,6 @@ export class DreameCardDialog extends LitElement {
   private _closePromise?: Promise<boolean>;
   private _closeResolve?: (value: boolean) => void;
   private _closedFired = false;
-  private _touchY?: number;
-  private _swipeStartAtTop = false;
-
   protected updated(changedProperties: PropertyValues<this>) {
     super.updated(changedProperties);
     if (!changedProperties.has("params")) return;
@@ -122,7 +119,7 @@ export class DreameCardDialog extends LitElement {
     if (this._closePromise) return this._closePromise;
 
     const dialog = this.renderRoot.querySelector<HTMLElement & { open: boolean }>(
-      "ha-dialog"
+      "ha-adaptive-dialog"
     );
     if (!dialog) return true;
 
@@ -133,72 +130,13 @@ export class DreameCardDialog extends LitElement {
     return this._closePromise;
   }
 
-  private _dialogElement(): (HTMLElement & { open: boolean }) | null {
-    return this.renderRoot.querySelector<HTMLElement & { open: boolean }>(
-      "ha-dialog"
-    );
-  }
-
-  private _dialogBody(): HTMLElement | null {
-    return this._dialogElement()?.shadowRoot?.querySelector<HTMLElement>(".body") ?? null;
-  }
-
-  private _pathContainsClass(ev: TouchEvent, className: string): boolean {
-    return ev.composedPath().some(
-      (node) => node instanceof HTMLElement && node.classList.contains(className)
-    );
-  }
-
-  private _onTouchStart = (ev: TouchEvent) => {
-    if (ev.touches.length !== 1 || this._pathContainsClass(ev, "dialog-tabs")) {
-      this._touchY = undefined;
-      this._swipeStartAtTop = false;
-      return;
-    }
-
-    const body = this._dialogBody();
-    this._touchY = ev.touches[0]?.clientY;
-    this._swipeStartAtTop = !body || body.scrollTop <= 0;
-  };
-
-  private _onTouchMove = (ev: TouchEvent) => {
-    if (this._touchY === undefined || !this._swipeStartAtTop || ev.touches.length !== 1) {
-      return;
-    }
-
-    const currentY = ev.touches[0]?.clientY;
-    if (currentY === undefined || currentY <= this._touchY) return;
-  };
-
-  private _onTouchEnd = (ev: TouchEvent) => {
-    if (this._touchY === undefined) return;
-
-    const currentY = ev.changedTouches[0]?.clientY;
-    const delta = currentY === undefined ? 0 : currentY - this._touchY;
-    this._touchY = undefined;
-
-    if (this._swipeStartAtTop && delta >= 90) {
-      const dialog = this._dialogElement();
-      if (dialog) dialog.open = false;
-    }
-
-    this._swipeStartAtTop = false;
-  };
-
-  private _handleDialogShown = () => {
-    const snapshot = this.params?.scrollSnapshot;
-    const host = this.params?.host;
-    if (!snapshot || !host) return;
-    requestAnimationFrame(() => host.restoreSheetScroll(snapshot));
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => host.restoreSheetScroll(snapshot))
-    );
-  };
-
   private _handleClosed = (ev: Event) => {
     if (ev.target !== ev.currentTarget || this._closedFired) return;
 
-    this.params?.host.closeSheet();
+    const host = this.params?.host;
+    const snapshot = this.params?.scrollSnapshot;
+
+    host?.closeSheet();
     this._closeResolve?.(true);
     this._closePromise = undefined;
     this._closeResolve = undefined;
@@ -212,6 +150,14 @@ export class DreameCardDialog extends LitElement {
       })
     );
     this.remove();
+
+    if (host && snapshot) {
+      const restore = () => host.restoreSheetScroll(snapshot);
+      requestAnimationFrame(restore);
+      requestAnimationFrame(() => requestAnimationFrame(restore));
+      window.setTimeout(restore, 50);
+      window.setTimeout(restore, 150);
+    }
   };
 
   private _content(host: SheetHost, name: SheetName) {
@@ -239,17 +185,13 @@ export class DreameCardDialog extends LitElement {
 
     const { host, name } = params;
     return html`
-      <ha-dialog
+      <ha-adaptive-dialog
         .open=${true}
         .headerTitle=${host.t(`sheet.${name}` as StringKey)}
-        width="full"
-        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;--ha-dialog-width-full:100vw;--ha-dialog-min-height:100dvh;--ha-dialog-max-height:100dvh;--ha-dialog-border-radius:0;"
+        width="large"
+        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;--ha-bottom-sheet-surface-background:Canvas;--ha-bottom-sheet-border-radius:0;--ha-bottom-sheet-content-padding:0;"
         @opened=${this._handleDialogShown}
         @after-show=${this._handleDialogShown}
-        @touchstart=${this._onTouchStart}
-        @touchmove=${this._onTouchMove}
-        @touchend=${this._onTouchEnd}
-        @touchcancel=${this._onTouchEnd}
         @closed=${this._handleClosed}
       >
         ${name === "remote"
@@ -269,7 +211,7 @@ export class DreameCardDialog extends LitElement {
               )}
             </div>`}
         <div class="dialog-content">${this._content(host, name)}</div>
-      </ha-dialog>
+      </ha-adaptive-dialog>
     `;
   }
 }
