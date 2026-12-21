@@ -275,13 +275,13 @@ export const cardStyles = css`
     position: relative;
     border-radius: var(--ha-border-radius-lg, 12px);
     overflow: hidden;
+    background: linear-gradient(160deg, #0b1020 0%, #121a2c 60%, #0d1424 100%);
   }
   .map-wrap::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--disabled-color, #bdbdbd);
-    opacity: 0.12;
+    background: transparent;
     pointer-events: none;
   }
   dreame-card-map {
