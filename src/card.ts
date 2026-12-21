@@ -140,7 +140,7 @@ export class DreameCard extends LitElement implements SheetHost {
   private _sheetDialog?: HTMLElement & { requestUpdate(): void };
   private _pending = new Map<string, { value: string; until: number }>();
   private _drafts = new Map<string, { value: number; timer: number }>();
-  private _loader = new MapLoader(() => this.requestUpdate());
+  private _loader = new MapLoader(() => this._requestUpdate());
   private _image?: { url: string; width: number; height: number };
   private _imageLoading?: string;
   private _imageModel?: { key: HassEntity; image: object; model?: ImageMap };
