@@ -420,11 +420,14 @@ export const cardStyles = css`
     opacity: 0.72;
   }
   @media (hover: hover) and (pointer: fine) {
+    .map-tools .chip:hover,
     .map-rooms .chip:hover {
       background: rgba(17, 22, 30, 0.97);
       border-color: rgba(255, 255, 255, 0.24);
       transform: translateY(-1px);
     }
+    .map-tools .chip[aria-pressed="true"]:hover,
+    .map-tools .chip[aria-current="true"]:hover,
     .map-rooms .chip[aria-pressed="true"]:hover,
     .map-rooms .chip[aria-current="true"]:hover {
       background: var(--primary-text-color);
