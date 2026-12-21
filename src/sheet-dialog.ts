@@ -96,7 +96,7 @@ export class DreameCardDialog extends LitElement {
 
   private _scrollSelectedTab() {
     const active = this.renderRoot.querySelector<HTMLElement>(
-      ".dialog-tabs .chip[aria-selected="true"]"
+      ".dialog-tabs .chip[aria-selected='true']"
     );
     active?.scrollIntoView({
       behavior: "smooth",
