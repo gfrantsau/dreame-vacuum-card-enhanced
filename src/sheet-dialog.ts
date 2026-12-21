@@ -25,6 +25,13 @@ export interface DreameCardDialogParams {
 
 export class DreameCardDialog extends LitElement {
   static styles = [cardStyles, menuStyles, css`
+    @media (min-width: 871px) and (min-height: 501px) {
+      :host {
+        --ha-dialog-min-height: min(80vh, 720px);
+        --ha-dialog-max-height: min(80vh, 720px);
+      }
+    }
+
     @media (max-width: 870px), (max-height: 500px) {
       ha-adaptive-dialog {
         --ha-dynamic-viewport-height: calc(100dvh + 48px);
