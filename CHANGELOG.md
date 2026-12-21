@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.15] - 2026-12-21
+
+### Fixes
+- **Modal mounting**: open control sheets through Home Assistant's root-level dialog manager instead of rendering the adaptive dialog inside the card shadow root.
+- **iPhone interaction**: move the modal out of the nested Lovelace card tree so iOS hit-testing and top-layer behavior are handled by Home Assistant's standard dialog architecture.
+- **Lovelace scroll position**: avoid opening the modal from inside the dashboard's scrolling card subtree, eliminating the page jump to the top caused by the previous in-card dialog.
+
+[0.1.15]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.15
+
 ## [0.1.14] - 2026-12-21
 
 ### Fixes

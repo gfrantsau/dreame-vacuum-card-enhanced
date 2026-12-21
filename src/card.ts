@@ -26,6 +26,7 @@ import { worldBox } from "./map/viewport";
 import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
 import { numberInput, onKey, selectPill } from "./controls";
 import { HAS_POPOVER, Popover } from "./popover";
+import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
 import { buildDebugInfo, downloadJson } from "./debug";
 import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, updateFade, wheelToHorizontal } from "./scroll";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
@@ -136,9 +137,10 @@ export class DreameCard extends LitElement implements SheetHost {
   private _floor?: string;
   private _repeats = 1;
   private _sheet?: SheetName;
+  private _sheetDialog?: HTMLElement & { requestUpdate(): void };
   private _pending = new Map<string, { value: string; until: number }>();
   private _drafts = new Map<string, { value: number; timer: number }>();
-  private _loader = new MapLoader(() => this.requestUpdate());
+  private _loader = new MapLoader(() => this._requestUpdate());
   private _image?: { url: string; width: number; height: number };
   private _imageLoading?: string;
   private _imageModel?: { key: HassEntity; image: object; model?: ImageMap };
@@ -152,8 +154,19 @@ export class DreameCard extends LitElement implements SheetHost {
   private _extrasCache?: { key?: HassEntity; furniture: Furniture[]; carpets: number[][]; obstacles: Obstacle[] };
   /** Room the order strip last scrolled to, so it scrolls again only when the robot moves on. */
   private _stripRoom?: string;
-  /** Sheet shown at the last render, to react when the user switches to another one. */
-  private _shownSheet?: SheetName;
+  private _requestUpdate() {
+    this.requestUpdate();
+    this._sheetDialog?.requestUpdate();
+  }
+
+  public registerSheetDialog(dialog: HTMLElement & { requestUpdate(): void }) {
+    this._sheetDialog = dialog;
+  }
+
+  public unregisterSheetDialog(dialog: HTMLElement) {
+    if (this._sheetDialog === dialog) this._sheetDialog = undefined;
+  }
+
   // ---------------------------------------------------------------- config and hass
 
   /** Validates and stores the YAML config. */
@@ -170,7 +183,7 @@ export class DreameCard extends LitElement implements SheetHost {
       this.res = resolve(this._hass, this._config);
       this._syncMap();
     }
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Receives every state change of the instance; redraws only when the robot's data changed. */
@@ -182,7 +195,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this._followFloor();
     this._dropSettledPending();
     this._syncMap();
-    if (!old || this._changed(old, hass)) this.requestUpdate();
+    if (!old || this._changed(old, hass)) this._requestUpdate();
   }
 
   /**
@@ -237,6 +250,8 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** Stops map downloads and pending number changes when the card leaves the page. */
   disconnectedCallback() {
+    this._sheetDialog?.remove();
+    this._sheetDialog = undefined;
     super.disconnectedCallback();
     document.removeEventListener("visibilitychange", this._onVisibility);
     this._remoteHalt(true);
@@ -332,7 +347,7 @@ export class DreameCard extends LitElement implements SheetHost {
       this._call("number", "set_value", { entity_id: id, value });
     }, DEBOUNCE_MS);
     this._drafts.set(id, { value, timer });
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** button.press */
@@ -354,14 +369,14 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Marks the button waiting for confirmation (undefined clears it). */
   confirm(id: string | undefined) {
     this.confirming = id;
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Opens or closes an expandable item (room, history run). */
   toggleExpanded(key: string) {
     if (this.expanded.has(key)) this.expanded.delete(key);
     else this.expanded.add(key);
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Opens the option menu of a select, or closes it when it is already open for that select. */
@@ -382,7 +397,7 @@ export class DreameCard extends LitElement implements SheetHost {
     const step = () => this._remoteSend(REMOTE_MOVES[dir](this.remoteFast));
     step();
     this._remoteTimer = window.setInterval(step, REMOTE_MS);
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Stops the robot (one last move of zero). */
@@ -392,7 +407,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
   setRemoteFast(fast: boolean) {
     this.remoteFast = fast;
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** vacuum.return_to_base */
@@ -407,7 +422,7 @@ export class DreameCard extends LitElement implements SheetHost {
     if (send && this.remoteDir) this._remoteSend({ rotation: 0, velocity: 0 });
     if (this.remoteDir) {
       this.remoteDir = undefined;
-      this.requestUpdate();
+      this._requestUpdate();
     }
   }
 
@@ -433,6 +448,10 @@ export class DreameCard extends LitElement implements SheetHost {
   /** The clipboard is only there in a secure context (https or localhost). */
   get canCopy(): boolean {
     return !!navigator.clipboard?.writeText;
+  }
+
+  get preferNativeSelects(): boolean {
+    return this._sheet !== undefined;
   }
 
   /** Debug info for a bug report: versions, robot, entities, map (see debug.ts). */
@@ -506,9 +525,9 @@ export class DreameCard extends LitElement implements SheetHost {
     this._pending.set(id, { value, until: Date.now() + PENDING_MS });
     window.setTimeout(() => {
       this._dropSettledPending();
-      this.requestUpdate();
+      this._requestUpdate();
     }, PENDING_MS + 50);
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Drops pending values the state has reached, or that timed out. */
@@ -536,7 +555,7 @@ export class DreameCard extends LitElement implements SheetHost {
   private _setMode(mode: Mode) {
     this._mode = mode;
     if (mode !== "spot" && mode !== "goto") this._point = undefined;
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Room tap on the map or on a chip: toggles it; in "whole home" it switches to rooms. */
@@ -547,7 +566,7 @@ export class DreameCard extends LitElement implements SheetHost {
       this._selected = [];
     }
     this._selected = this._selected.includes(id) ? this._selected.filter((r) => r !== id) : [...this._selected, id];
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Forgets picked rooms, zones and point. */
@@ -555,7 +574,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this._selected = [];
     this._zones = [];
     this._point = undefined;
-    this.requestUpdate();
+    this._requestUpdate();
   }
 
   /** Rooms of the selected map, with name, icon and visibility. */
@@ -585,11 +604,11 @@ export class DreameCard extends LitElement implements SheetHost {
       if (this._imageLoading !== url) return;
       this._image = { url, width: img.naturalWidth, height: img.naturalHeight };
       this._imageLoading = undefined;
-      this.requestUpdate();
+      this._requestUpdate();
     };
     img.onerror = () => {
       if (this._imageLoading === url) this._imageLoading = undefined;
-      this.requestUpdate();
+      this._requestUpdate();
     };
     img.src = this._hass?.hassUrl ? this._hass.hassUrl(url) : url;
   }
@@ -685,7 +704,7 @@ export class DreameCard extends LitElement implements SheetHost {
       ${this._sheet ? nothing : this._selectMenu()}
       ${this._sheet ? nothing : this._obstaclePanel()}
     </ha-card>
-    ${this._dialog()}`;
+  `;
   }
 
   /** Tile-style header: icon tinted by state, name, status line and battery. */
@@ -877,8 +896,8 @@ export class DreameCard extends LitElement implements SheetHost {
               editZone: this.t("map.edit_zone"),
             }}
             @room-tap=${(e: CustomEvent) => this._toggleRoom(e.detail.id)}
-            @zones-change=${(e: CustomEvent) => { this._zones = e.detail.zones; this.requestUpdate(); }}
-            @point-change=${(e: CustomEvent) => { this._point = e.detail.point; this.requestUpdate(); }}
+            @zones-change=${(e: CustomEvent) => { this._zones = e.detail.zones; this._requestUpdate(); }}
+            @point-change=${(e: CustomEvent) => { this._point = e.detail.point; this._requestUpdate(); }}
           ></dreame-card-map>
           ${this._targetTools("map-tools")}
           ${strip !== nothing ? strip : hint ? html`<div class="map-hint">${hint}</div>` : nothing}
@@ -944,21 +963,6 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   /** Scrolls the order strip (not the page) so the room being cleaned is in the middle, once per room. */
-  /** A newly shown sheet starts at its top, with its tab scrolled into view in the tab row. */
-  private _onSheetSwitched() {
-    if (this._sheet === this._shownSheet) return;
-    this._shownSheet = this._sheet;
-    if (!this._sheet) return;
-    const content = this.renderRoot.querySelector<HTMLElement>(".dialog-content");
-    if (content) content.scrollTop = 0;
-    const tabs = this.renderRoot.querySelector<HTMLElement>(".dialog-tabs");
-    const tab = tabs?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (tabs && tab) {
-      const left = tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
-      tabs.scrollTo({ left: Math.max(0, left), behavior: "auto" });
-    }
-  }
-
   private _scrollStripToCurrent() {
     const chip = this.renderRoot.querySelector<HTMLElement>('.map-rooms .chip[aria-current="true"]');
     const key = chip?.title;
@@ -1059,7 +1063,7 @@ export class DreameCard extends LitElement implements SheetHost {
     return html`<div class=${cls}>
       ${floor}
       ${targeted
-        ? html`<button class="chip" aria-label=${passes} title=${passes} @click=${() => { this._repeats = (this._repeats % 3) + 1; this.requestUpdate(); }}>
+        ? html`<button class="chip" aria-label=${passes} title=${passes} @click=${() => { this._repeats = (this._repeats % 3) + 1; this._requestUpdate(); }}>
             <ha-icon icon="mdi:repeat"></ha-icon><span>×${this._repeats}</span>
           </button>`
         : nothing}
@@ -1159,22 +1163,43 @@ export class DreameCard extends LitElement implements SheetHost {
 
   // ---------------------------------------------------------------- dialog
 
-  /** Opens a sheet and closes any pending confirmation or option menu. */
+  /** Opens a sheet through Home Assistant's root-level dialog manager. */
   private _openSheet(name: SheetName) {
     this._options.close();
     if (name !== "remote") this._remoteHalt(true);
     this._sheet = name;
     this.confirming = undefined;
-    this.requestUpdate();
+    this._requestUpdate();
+
+    this.dispatchEvent(
+      new CustomEvent("show-dialog", {
+        detail: {
+          dialogTag: SHEET_DIALOG_TYPE,
+          dialogImport: () => Promise.resolve(),
+          dialogParams: { host: this, name },
+          addHistory: false,
+        },
+        bubbles: true,
+        composed: true,
+      })
+    );
   }
 
-  /** Closes the current sheet. The Home Assistant dialog restores the page state. */
+  public openSheet(name: SheetName) {
+    this._openSheet(name);
+  }
+
+  /** Closes the current sheet and lets the dialog manager remove its root-level dialog. */
+  public closeSheet() {
+    this._closeSheet();
+  }
+
   private _closeSheet() {
     this._options.close();
     this._remoteHalt(true);
     this._sheet = undefined;
     this.confirming = undefined;
-    this.requestUpdate();
+    this._requestUpdate();
   }
   /** Option list of the open select, styled like Home Assistant's menus. */
   private _selectMenu() {
@@ -1198,40 +1223,5 @@ export class DreameCard extends LitElement implements SheetHost {
     return this._options.render(items, "listbox", id ? this.label(id) : "");
   }
 
-  /** Renders Home Assistant's native adaptive dialog so the platform owns modal, focus, and iOS behavior. */
-  private _dialog() {
-    const name = this._sheet;
-    if (!name) return nothing;
-    const content = (() => {
-      switch (name) {
-        case "cleaning": return cleaningSheet(this);
-        case "rooms": return roomsSheet(this);
-        case "station": return stationSheet(this);
-        case "maintenance": return maintenanceSheet(this);
-        case "settings": return settingsSheet(this);
-        case "history": return historySheet(this);
-        case "remote": return remoteSheet(this);
-      }
-    })();
-
-    return html`
-      <ha-adaptive-dialog
-        .open=${true}
-        .headerTitle=${this.t(`sheet.${name}` as StringKey)}
-        width="large"
-        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;"
-        @closed=${() => this._sheet === name && this._closeSheet()}
-      >
-        ${name === "remote"
-          ? nothing
-          : html`<div class="dialog-tabs" role="tablist">
-              ${SHEETS.map((s) => html`<button class="chip" role="tab" aria-selected=${s.name === name ? "true" : "false"} aria-pressed=${s.name === name ? "true" : "false"} @click=${() => this._openSheet(s.name)}>
-                <ha-icon icon=${s.icon}></ha-icon><span>${this.t(`sheet.${s.name}` as StringKey)}</span>
-              </button>`)}
-            </div>`}
-        <div class="dialog-content">${content}</div>
-      </ha-adaptive-dialog>
-    `;
-  }
 
 }

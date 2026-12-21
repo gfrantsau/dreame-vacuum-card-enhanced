@@ -55,6 +55,10 @@ export interface SheetHost extends Host {
   canCopy: boolean;
   downloadDebug(): void;
   copyDebug(): void;
+  openSheet(name: SheetName): void;
+  closeSheet(): void;
+  registerSheetDialog(dialog: HTMLElement & { requestUpdate(): void }): void;
+  unregisterSheetDialog(dialog: HTMLElement): void;
 }
 
 type Group = [StringKey, string[]];

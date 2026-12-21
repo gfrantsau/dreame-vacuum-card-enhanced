@@ -43,6 +43,8 @@ export interface Host {
   openMenu(id: string, anchor: HTMLElement, keyboard: boolean): void;
   /** Entity id of the select whose menu is open, if any. */
   menuFor?: string;
+  /** Render native selects while the controls are inside a root-level modal. */
+  preferNativeSelects?: boolean;
 }
 
 export { HAS_POPOVER } from "./popover";
@@ -119,7 +121,7 @@ export function anyRow(host: Host, keys: string[]): boolean {
 export function selectPill(host: Host, st: HassEntity, name: string, cls = "pill") {
   const current = host.value(st.entity_id) ?? st.state;
   const options: string[] = st.attributes.options ?? [];
-  if (HAS_POPOVER) {
+  if (HAS_POPOVER && !host.preferNativeSelects) {
     const open = host.menuFor === st.entity_id;
     return html`<button
       class="${cls}"
