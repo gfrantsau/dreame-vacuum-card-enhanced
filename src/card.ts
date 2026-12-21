@@ -456,52 +456,11 @@ export class DreameCard extends LitElement implements SheetHost {
     if (confirmed) request?.action();
   }
 
-  private _updateTimeWheelSelection(wheel: HTMLElement, index: number) {
-    wheel.querySelectorAll<HTMLElement>(".time-wheel-item").forEach((item, i) => {
-      const selected = i === index;
-      item.classList.toggle("selected", selected);
-      item.setAttribute("aria-selected", selected ? "true" : "false");
-    });
-  }
-
-  private _updateTimePickerPreview() {
-    const picker = this.timePicker;
-    const value = this.renderRoot.querySelector<HTMLElement>(".time-picker-value");
-    if (!picker || !value) return;
-    value.textContent = `${String(picker.hour).padStart(2, "0")}:${String(picker.minute).padStart(2, "0")}`;
-  }
-  private _timePickerScroll(unit: "hour" | "minute", ev: Event) {
-    const picker = this.timePicker;
-    const wheel = ev.currentTarget as HTMLElement;
-    if (!picker || !wheel) return;
-    const max = unit === "hour" ? 23 : 59;
-    const index = Math.min(max, Math.max(0, Math.round(wheel.scrollTop / 44)));
-    picker[unit] = index;
-    this._updateTimeWheelSelection(wheel, index);
-    this._updateTimePickerPreview();
-  }
-
-  private _timePickerSelect(unit: "hour" | "minute", index: number) {
+  private _timePickerSelect(unit: "hour" | "minute", value: number) {
     const picker = this.timePicker;
     if (!picker) return;
-    picker[unit] = index;
-    const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit=\"" + unit + "\"]");
-    if (wheel) {
-      wheel.scrollTo({ top: index * 44, behavior: "smooth" });
-      this._updateTimeWheelSelection(wheel, index);
-      this._updateTimePickerPreview();
-    }
-  }
-
-  private _syncTimePickerWheels() {
-    const picker = this.timePicker;
-    if (!picker) return;
-    for (const [unit, value] of [["hour", picker.hour], ["minute", picker.minute]] as const) {
-      const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit=\"" + unit + "\"]");
-      if (!wheel) continue;
-      wheel.scrollTop = value * 44;
-      this._updateTimeWheelSelection(wheel, value);
-    }
+    picker[unit] = value;
+    this._requestUpdate();
   }
 
   private _resolveTimePicker(confirmed: boolean) {
@@ -519,28 +478,17 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   private _timeWheel(unit: "hour" | "minute", count: number, value: number, label: string) {
-    return html`<div class="time-wheel-frame">
-      <div
-        class="time-wheel"
-        data-unit=${unit}
-        role="listbox"
-        aria-label=${label}
-        @scroll=${(e: Event) => this._timePickerScroll(unit, e)}
-      >
-        ${Array.from({ length: count }, (_, i) => {
-          const text = String(i).padStart(2, "0");
-          return html`<div
-            class="time-wheel-item ${i === value ? "selected" : ""}"
-            role="option"
-            aria-selected=${i === value ? "true" : "false"}
-            @click=${() => this._timePickerSelect(unit, i)}
-          >${text}</div>`;
-        })}
-      </div>
-      <div class="time-wheel-highlight" aria-hidden="true"></div>
-      <div class="time-wheel-fade time-wheel-fade-top" aria-hidden="true"></div>
-      <div class="time-wheel-fade time-wheel-fade-bottom" aria-hidden="true"></div>
-    </div>`;
+    return html`<select
+      class="time-wheel-native"
+      aria-label=${label}
+      .value=${String(value).padStart(2, "0")}
+      @change=${(e: Event) => this._timePickerSelect(unit, Number((e.target as HTMLSelectElement).value))}
+    >
+      ${Array.from({ length: count }, (_, i) => {
+        const text = String(i).padStart(2, "0");
+        return html`<option value=${String(i)}>${text}</option>`;
+      })}
+    </select>`;
   }
   /** Opens or closes an expandable item (room, history run). */
   toggleExpanded(key: string) {
@@ -863,9 +811,13 @@ export class DreameCard extends LitElement implements SheetHost {
                 <span class="time-picker-value">${String(this.timePicker.hour).padStart(2, "0")}:${String(this.timePicker.minute).padStart(2, "0")}</span>
               </div>
               <div class="time-picker-wheels">
-                ${this._timeWheel("hour", 24, this.timePicker.hour, "Hours")}
+                <div class="time-wheel-field">
+                  ${this._timeWheel("hour", 24, this.timePicker.hour, "Hours")}
+                </div>
                 <span class="time-picker-separator" aria-hidden="true">:</span>
-                ${this._timeWheel("minute", 60, this.timePicker.minute, "Minutes")}
+                <div class="time-wheel-field">
+                  ${this._timeWheel("minute", 60, this.timePicker.minute, "Minutes")}
+                </div>
               </div>
               <div class="time-picker-actions">
                 <button type="button" class="time-picker-cancel" @click=${() => this._resolveTimePicker(false)}>
@@ -891,7 +843,6 @@ export class DreameCard extends LitElement implements SheetHost {
     const timeDialog = this.renderRoot.querySelector<HTMLDialogElement>(".time-picker-dialog");
     if (this.timePicker && timeDialog && !timeDialog.open) {
       timeDialog.showModal();
-      this._syncTimePickerWheels();
     }
   }
 
