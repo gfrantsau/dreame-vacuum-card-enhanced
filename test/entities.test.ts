@@ -135,7 +135,7 @@ test("resolve supports the MC1808 local integration and aliases its stable entit
   assert.equal(res.global.get("image.map"), "image.robot_map");
   assert.deepEqual(supportedModes(hass, res), ["all", "rooms", "zone"]);
   assert.equal(isMc1808(hass, res), true);
-  assert.deepEqual(listRooms(hass, res), [
+  assert.deepEqual(listRooms(hass, res).map(({ id, name }) => ({ id, name })), [
     { id: 1, name: "Kitchen" },
     { id: 2, name: "Hall" },
   ]);
