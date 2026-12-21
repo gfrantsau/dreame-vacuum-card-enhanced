@@ -433,6 +433,17 @@ function weekdays(host: Host, mask: string): string {
 export type HistoryRun = Record<string, any> & { key: string };
 export type HistoryMapStatus = "loading" | "valid" | "invalid";
 
+export function historyRunsFromAttributes(attributes: Record<string, unknown>): HistoryRun[] {
+  return Object.entries(attributes)
+    .map(([key, value]) => {
+      if (!key.trim() || !value || typeof value !== "object") return undefined;
+      const timestamp = Number((value as Record<string, unknown>).timestamp);
+      if (!Number.isFinite(timestamp) || timestamp <= 0) return undefined;
+      return { key, ...(value as Record<string, any>) } as HistoryRun;
+    })
+    .filter((run): run is HistoryRun => !!run);
+}
+
 export function historyRunsWithMaps(
   runs: HistoryRun[],
   pictures: string[],
@@ -454,12 +465,9 @@ export function historyRunsWithMaps(
 
 export function historySheet(host: SheetHost) {
   const hist = host.st(host.eid("sensor.cleaning_history"));
-  const runs = hist
-    ? Object.entries(hist.attributes)
-        .filter(([, v]) => v && typeof v === "object" && "timestamp" in (v as object))
-        .map(([key, v]) => ({ key, ...(v as Record<string, any>) }) as HistoryRun)
-    : [];
-  const pictures = Object.values((host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>);
+  const runs = hist ? historyRunsFromAttributes(hist.attributes) : [];
+  const pictures = Object.values((host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>)
+    .filter((url): url is string => typeof url === "string" && url.trim().length > 0);
   const history = historyRunsWithMaps(runs, pictures, (url) => host.historyMapStatus(url));
   const obstacles = Object.entries((host.mapCamera?.attributes.obstacles ?? {}) as Record<string, any>);
   const obstaclePics = Object.entries((host.mapCamera?.attributes.obstacle_picture ?? {}) as Record<string, string>);
