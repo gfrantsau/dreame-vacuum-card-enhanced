@@ -41,7 +41,6 @@ const WALL_COL = [168, 196, 232] as const;
 const MAP_PATH_COLOR = [147, 194, 238] as const;
 const MAP_PATH_TOL = 24;
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const mixRgb = (a: readonly number[], b: readonly number[], t: number) => [
   a[0] + (b[0] - a[0]) * t,
   a[1] + (b[1] - a[1]) * t,
