@@ -302,7 +302,6 @@ npm run check    # Typecheck (tsc), unit tests (node --test), and production bui
 | `src/scroll.ts` | Horizontal chip strips with edge fades, drag-scroll, and wheel-to-horizontal support. |
 | `src/features.ts` | Tile card features (`rooms`, `setting`, `station`) and the editors of the setting and station features. |
 | `src/editor.ts` | Visual card editor built on Home Assistant's `<ha-form>`. |
-| `src/debug.ts`, `src/redact.ts` | Diagnostic snapshot builder and client-side PII/secret redaction. |
 | `src/localize.ts` | English, Italian, German, French, and Spanish UI strings. |
 | `src/styles.ts`, `src/types.ts` | Shared Lit stylesheets and local Home Assistant / geometry type definitions. |
 
