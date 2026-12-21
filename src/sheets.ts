@@ -76,6 +76,7 @@ export const QUICK = [
   "select.cleangenius_mode",
   "select.suction_level",
   "number.wetness_level",
+  "select.water_level",
   "select.mop_pad_humidity",
   "select.mop_pressure",
   "select.cleaning_route",
