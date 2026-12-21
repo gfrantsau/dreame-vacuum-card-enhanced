@@ -25,7 +25,7 @@ import { buildImageMap, readCarpets, readFurniture, readObstacles, type Furnitur
 import { worldBox } from "./map/viewport";
 import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
 import { numberInput, onKey, selectPill } from "./controls";
-import { HAS_POPOVER, Popover } from "./popover";
+import { Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
 import { HistoryMapCache, historyMapKey } from "./history-cache";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
@@ -119,8 +119,6 @@ export class DreameCard extends LitElement implements SheetHost {
   private _image?: { url: string; width: number; height: number };
   private _imageLoading?: string;
   private _imageModel?: { key: HassEntity; image: object; model?: ImageMap };
-  /** Option list of the select being changed. */
-  private _options = new Popover(this, "select-menu");
   remoteDir?: RemoteDir;
   remoteFast = false;
   private _remote = new RemoteController(
@@ -190,8 +188,7 @@ export class DreameCard extends LitElement implements SheetHost {
    */
   private _resetRobotState() {
     if (this.isConnected) {
-      this._options.close();
-      this._obstaclePop.close();
+        this._obstaclePop.close();
       this._sheetDialog?.remove();
       this._sheetDialog = undefined;
     }
@@ -433,21 +430,6 @@ export class DreameCard extends LitElement implements SheetHost {
     if (this.expanded.has(key)) this.expanded.delete(key);
     else this.expanded.add(key);
     this._requestUpdate();
-  }
-
-  /** Renders native select controls while the sheet is open in the root-level dialog. */
-  get preferNativeSelects(): boolean {
-    return !!this._sheet;
-  }
-
-  /** Opens the option menu of a select, or closes it when it is already open for that select. */
-  openMenu(id: string, anchor: HTMLElement, keyboard: boolean) {
-    this._options.open(id, anchor, keyboard);
-  }
-
-  /** Entity id of the select whose option list is open. */
-  get menuFor(): string | undefined {
-    return this._options.key;
   }
 
   /** Starts moving in a direction, repeating the move until remoteStop(). */
@@ -723,7 +705,6 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("actions") ? nothing : this._actions()}
         ${this._hidden("menu") ? nothing : this._menu()}
       </div>
-      ${this._selectMenu()}
       ${this._sheet ? nothing : this._obstaclePanel()}
     </ha-card>
   `;
@@ -1046,18 +1027,11 @@ export class DreameCard extends LitElement implements SheetHost {
     const content = html`<ha-icon icon="mdi:layers-outline"></ha-icon><span class="chip-value">${this.fmt(st, current)}</span>`;
     const v = this.vacuum;
     if (v && RUNNING.has(v.state)) return html`<span class="chip floor" title=${label}>${content}</span>`;
-    if (!HAS_POPOVER) {
-      return html`<label class="chip floor" title=${label}>${content}<ha-icon class="chevron" icon="mdi:menu-down"></ha-icon>
-        <select aria-label=${name} .value=${current} @change=${(e: Event) => this.setOption(id, (e.target as HTMLSelectElement).value)}>
-          ${options.map((o) => html`<option value=${o} ?selected=${o === current}>${this.fmt(st, o)}</option>`)}
-        </select>
-      </label>`;
-    }
-    const open = this.menuFor === id;
-    return html`<button class="chip floor" aria-haspopup="listbox" aria-expanded=${open ? "true" : "false"} aria-label=${label} title=${label}
-      @click=${(e: MouseEvent) => this.openMenu(id, e.currentTarget as HTMLElement, e.detail === 0)}>
-      ${content}<ha-icon class="chevron" icon=${open ? "mdi:menu-up" : "mdi:menu-down"}></ha-icon>
-    </button>`;
+    return html`<label class="chip floor" title=${label}>${content}<ha-icon class="chevron" icon="mdi:menu-down"></ha-icon>
+      <select aria-label=${name} .value=${current} @change=${(e: Event) => this.setOption(id, (e.target as HTMLSelectElement).value)}>
+        ${options.map((o) => html`<option value=${o} ?selected=${o === current}>${this.fmt(st, o)}</option>`)}
+      </select>
+    </label>`;
   }
 
   /** Floor, passes (rooms, zone, spot) and clear selection; `cls` picks the on-map corner or the plain row. */
@@ -1214,7 +1188,6 @@ export class DreameCard extends LitElement implements SheetHost {
 
   private _openSheet(name: SheetName) {
     const scrollSnapshot = this._sheetScrollSnapshot();
-    this._options.close();
     if (name !== "remote") this._remoteHalt(true);
     this._sheet = name;
     this.confirming = undefined;
@@ -1244,33 +1217,9 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   private _closeSheet() {
-    this._options.close();
     this._remoteHalt(true);
     this._sheet = undefined;
     this.confirming = undefined;
     this._requestUpdate();
   }
-  /** Option list of the open select, styled like Home Assistant's menus. */
-  private _selectMenu() {
-    const id = this.menuFor;
-    const st = this.st(id);
-    const current = id ? this.value(id) : undefined;
-    const options: string[] = st?.attributes.options ?? [];
-    const items = st && id
-      ? options.map((o) => html`<button
-          class="menu-option"
-          role="option"
-          aria-selected=${o === current ? "true" : "false"}
-          @click=${() => {
-            if (o !== current) this.setOption(id, o);
-            this._options.close();
-          }}
-        >
-          <ha-icon class="menu-check" icon="mdi:check"></ha-icon><span>${this.fmt(st, o)}</span>
-        </button>`)
-      : nothing;
-    return this._options.render(items, "listbox", id ? this.label(id) : "");
-  }
-
-
 }
