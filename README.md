@@ -139,11 +139,11 @@ Every control and diagnostic the robot exposes is organized into dialogs on desk
 ## Requirements
 
 1. **Home Assistant 2025.1** or newer.
-2. The **[Tasshack/dreame-vacuum](https://github.com/Tasshack/dreame-vacuum)** integration configured with your robot.
-3. *(Recommended)* Enable the **Current map data** entity (`camera.<name>_map_data`) for the full interactive vector map.
+2. Either the **[Tasshack/dreame-vacuum](https://github.com/Tasshack/dreame-vacuum)** integration or **[Dreame MC1808 Local](https://github.com/gfrantsau/dreame-mc1808-local)**, configured with your robot.
+3. With **Tasshack/dreame-vacuum**, enabling the **Current map data** entity (`camera.<name>_map_data`) provides the full interactive vector map. **Dreame MC1808 Local** uses its `image.<name>_map` entity and the card uses its calibration, rooms, robot position, charger and movement-trail data automatically.
 
 > [!TIP]
-> The integration creates `camera.<name>_map_data` disabled by default. To enable it, go to **Settings → Devices & services → Dreame Vacuum → your robot → Entities**, reveal disabled entities, open **Current map data**, and toggle **Enabled** on.
+> For the Tasshack integration, `camera.<name>_map_data` may be disabled by default. To enable it, go to **Settings → Devices & services → Dreame Vacuum → your robot → Entities**, reveal disabled entities, open **Current map data**, and toggle **Enabled** on.
 
 ## Installation
 
