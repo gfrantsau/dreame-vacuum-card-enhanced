@@ -43,3 +43,17 @@ test("history does not grow while some map checks are still pending", () => {
   assert.deepEqual(result.runs, []);
   assert.equal(result.pending, true);
 });
+
+
+test("history parser ignores malformed entries", async () => {
+  const { historyRunsFromAttributes } = await import("../src/sheets");
+  const runs = historyRunsFromAttributes({
+    "12-13 11:00": { timestamp: 1797181220, cleaned_area: "22 m²" },
+    "": { timestamp: 1797181000 },
+    invalid_zero: { timestamp: 0 },
+    invalid_text: { timestamp: "not-a-number" },
+    friendly_name: "Cleaning History",
+  });
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].key, "12-13 11:00");
+});
