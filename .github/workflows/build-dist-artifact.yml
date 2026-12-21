@@ -1,0 +1,26 @@
+name: Build dist artifact
+
+on:
+  push:
+    branches:
+      - fix/modal-scroll-0.1.10
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dreame-vacuum-card-dist
+          path: dist/dreame-vacuum-card.js
+          if-no-files-found: error
