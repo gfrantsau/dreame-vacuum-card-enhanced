@@ -4,29 +4,29 @@ import { historyRunsWithMaps, type HistoryRun } from "../src/sheets";
 
 const run = (key: string, timestamp: number): HistoryRun => ({ key, timestamp });
 
-test("history hides runs without a matching map", () => {
+test("history hides runs whose maps are not valid", () => {
   const runs = [
-    run("1: 12/21 10:00 - Completed (Completed)", 1766311200),
-    run("2: 12/20 09:00 - Completed (Completed)", 1766221200),
-    run("3: 06/21 08:00 - Completed (Completed)", 1750492800),
+    run("1", 1),
+    run("2", 2),
+    run("3", 3),
   ];
-  const pictures = {
-    [runs[0].key]: "/map-1",
-    [runs[2].key]: "",
-  };
+  const pictures = ["/map-1", "/map-2", "/map-3"];
+  const status = new Map([
+    ["/map-1", "valid"],
+    ["/map-2", "invalid"],
+    ["/map-3", "valid"],
+  ] as const);
 
-  assert.deepEqual(historyRunsWithMaps(runs, pictures).map((item) => item.key), [runs[0].key]);
+  const result = historyRunsWithMaps(runs, pictures, (url) => status.get(url)!);
+  assert.deepEqual(result.runs.map((item) => item.run.key), ["1", "3"]);
+  assert.equal(result.pending, false);
 });
 
-test("history matches maps by record key, not array position", () => {
-  const runs = [
-    run("1: first", 1),
-    run("2: second", 2),
-    run("3: third", 3),
-  ];
-  const pictures = {
-    [runs[2].key]: "/map-third",
-  };
+test("history stays pending while map availability is being checked", () => {
+  const runs = [run("1", 1), run("2", 2)];
+  const pictures = ["/map-1", "/map-2"];
 
-  assert.deepEqual(historyRunsWithMaps(runs, pictures).map((item) => item.key), [runs[2].key]);
+  const result = historyRunsWithMaps(runs, pictures, () => "loading");
+  assert.deepEqual(result.runs, []);
+  assert.equal(result.pending, true);
 });
