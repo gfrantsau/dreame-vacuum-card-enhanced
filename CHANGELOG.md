@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.17] - 2026-12-21
+
+### Fixes
+- **Modal rendering**: restore the last known working Home Assistant dialog implementation after the 0.1.16 fullscreen overlay introduced broken rendering on desktop and iPhone.
+- **Interaction stability**: remove the custom fullscreen overlay, touch interception and non-native modal surface introduced in 0.1.16.
+- **Regression control**: keep the root-level Home Assistant dialog-manager mounting introduced in 0.1.15 while reverting only the broken 0.1.16 dialog implementation.
+
+[0.1.17]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.17
+
+# Changelog
+
 ## [0.1.16] - 2026-12-21
 
 ### Fixes
