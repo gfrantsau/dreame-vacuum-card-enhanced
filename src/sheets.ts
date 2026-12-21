@@ -263,9 +263,18 @@ export function stationSheet(host: SheetHost) {
           <div class="action-grid">
             ${actions.map((id) => {
               const st = host.st(id)!;
-              return html`<button class="action-tile" @click=${() => host.press(id)}>
-                <ha-state-icon .hass=${host.hass} .stateObj=${st}></ha-state-icon>
-                <span>${host.label(id)}</span>
+              const confirming = host.confirming === id;
+              return html`<button class="action-tile ${confirming ? "confirming" : ""}" @click=${() => {
+                if (confirming) {
+                  host.confirm(undefined);
+                  host.press(id);
+                } else {
+                  host.confirm(id);
+                }
+              }}>
+                ${confirming
+                  ? html`<span class="action-confirm">Sure?</span>`
+                  : html`<ha-state-icon .hass=${host.hass} .stateObj=${st}></ha-state-icon><span>${host.label(id)}</span>`}
               </button>`;
             })}
           </div>
