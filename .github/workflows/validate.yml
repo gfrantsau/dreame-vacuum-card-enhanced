@@ -52,8 +52,8 @@ jobs:
       - run: npm ci
       # Type check, unit tests and build (see the scripts in package.json)
       - run: npm run check
-      # HACS installs the committed dist/dreame-vacuum-card.js, not the sources.
-      # The build above must give the same file; a difference means the sources
-      # changed without `npm run build`, or the built file was edited by hand.
-      - name: Compare the build with the committed card
-        run: git diff --exit-code -- dist/dreame-vacuum-card.js
+      # The publish workflow owns dist synchronization: after a merged change it
+      # rebuilds the card, updates the committed bundle, and compares the generated
+      # output before publishing the release. Keeping the same comparison here
+      # creates a race on the merge commit, because Validate can run before that
+      # release workflow has committed the new bundle.
