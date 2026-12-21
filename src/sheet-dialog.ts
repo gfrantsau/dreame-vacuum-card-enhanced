@@ -1,0 +1,186 @@
+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+import { property } from "lit/decorators";
+import {
+  SHEETS,
+  cleaningSheet,
+  historySheet,
+  maintenanceSheet,
+  remoteSheet,
+  roomsSheet,
+  settingsSheet,
+  stationSheet,
+  type SheetHost,
+  type SheetName,
+} from "./sheets";
+import type { StringKey } from "./localize";
+
+export const SHEET_DIALOG_TYPE = "dreame-card-dialog";
+
+export interface DreameCardDialogParams {
+  host: SheetHost;
+  name: SheetName;
+}
+
+export class DreameCardDialog extends LitElement {
+  static styles = css`
+    .dialog-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex: none;
+      gap: var(--ha-space-1, 4px);
+      padding: var(--ha-space-1, 4px) var(--ha-space-4, 16px) var(--ha-space-3, 12px);
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+      background: Canvas;
+      touch-action: pan-x;
+    }
+
+    .dialog-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dialog-tabs .chip {
+      flex: none;
+    }
+
+    .dialog-content {
+      padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
+    }
+  `;
+
+  @property({ attribute: false })
+  public params?: DreameCardDialogParams;
+
+  public dialogNext = true as const;
+
+  private _registeredHost?: SheetHost;
+  private _closePromise?: Promise<boolean>;
+  private _closeResolve?: (value: boolean) => void;
+  private _closedFired = false;
+
+  protected updated(changedProperties: PropertyValues<this>) {
+    super.updated(changedProperties);
+    if (!changedProperties.has("params")) return;
+
+    const nextHost = this.params?.host;
+    if (this._registeredHost && this._registeredHost !== nextHost) {
+      this._registeredHost.unregisterSheetDialog(this);
+    }
+
+    this._registeredHost = nextHost;
+    this._registeredHost?.registerSheetDialog(this);
+  }
+
+  disconnectedCallback() {
+    if (this._registeredHost) {
+      this._registeredHost.unregisterSheetDialog(this);
+      this._registeredHost = undefined;
+    }
+
+    if (!this._closedFired) {
+      this._closedFired = true;
+      this._closeResolve?.(true);
+      this._closePromise = undefined;
+      this._closeResolve = undefined;
+      this.dispatchEvent(
+        new CustomEvent("dialog-closed", {
+          detail: { dialog: this.localName },
+          bubbles: true,
+          composed: true,
+        })
+      );
+    }
+
+    super.disconnectedCallback();
+  }
+
+  closeDialog(): Promise<boolean> | boolean {
+    if (this._closePromise) return this._closePromise;
+
+    const dialog = this.renderRoot.querySelector<HTMLElement & { open: boolean }>(
+      "ha-adaptive-dialog"
+    );
+    if (!dialog) return true;
+
+    this._closePromise = new Promise<boolean>((resolve) => {
+      this._closeResolve = resolve;
+    });
+    dialog.open = false;
+    return this._closePromise;
+  }
+
+  private _handleClosed = (ev: Event) => {
+    if (ev.target !== ev.currentTarget || this._closedFired) return;
+
+    this.params?.host.closeSheet();
+    this._closeResolve?.(true);
+    this._closePromise = undefined;
+    this._closeResolve = undefined;
+    this._closedFired = true;
+
+    this.dispatchEvent(
+      new CustomEvent("dialog-closed", {
+        detail: { dialog: this.localName },
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this.remove();
+  };
+
+  private _content(host: SheetHost, name: SheetName) {
+    switch (name) {
+      case "cleaning":
+        return cleaningSheet(host);
+      case "rooms":
+        return roomsSheet(host);
+      case "station":
+        return stationSheet(host);
+      case "maintenance":
+        return maintenanceSheet(host);
+      case "settings":
+        return settingsSheet(host);
+      case "history":
+        return historySheet(host);
+      case "remote":
+        return remoteSheet(host);
+    }
+  }
+
+  render() {
+    const params = this.params;
+    if (!params) return nothing;
+
+    const { host, name } = params;
+    return html`
+      <ha-adaptive-dialog
+        .open=${true}
+        .headerTitle=${host.t(`sheet.${name}` as StringKey)}
+        width="large"
+        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;"
+        @closed=${this._handleClosed}
+      >
+        ${name === "remote"
+          ? nothing
+          : html`<div class="dialog-tabs" role="tablist">
+              ${SHEETS.map(
+                (sheet) => html`<button
+                  class="chip"
+                  role="tab"
+                  aria-selected=${sheet.name === name ? "true" : "false"}
+                  aria-pressed=${sheet.name === name ? "true" : "false"}
+                  @click=${() => host.openSheet(sheet.name)}
+                >
+                  <ha-icon icon=${sheet.icon}></ha-icon>
+                  <span>${host.t(`sheet.${sheet.name}` as StringKey)}</span>
+                </button>`
+              )}
+            </div>`}
+        <div class="dialog-content">${this._content(host, name)}</div>
+      </ha-adaptive-dialog>
+    `;
+  }
+}
