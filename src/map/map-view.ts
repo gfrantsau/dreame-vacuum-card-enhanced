@@ -22,9 +22,13 @@ import type { Mode, Point, Zone } from "../types";
 export type { RoomInfo } from "../entities";
 import type { RoomInfo } from "../entities";
 
-const PALETTE = ["blue", "green", "amber", "purple", "cyan", "deep-orange", "pink", "light-green", "indigo", "teal", "lime", "orange", "light-blue", "brown"];
-/** Stable color of a room, from Home Assistant's named palette. */
-export const roomColor = (id: number) => `var(--${PALETTE[(Math.abs(id) - 1 + PALETTE.length) % PALETTE.length]}-color)`;
+const ROOM_COLORS = [
+  "#f0b27a", "#85c1e9", "#d98880", "#3498db", "#cd6155", "#f39c12",
+  "#58d68d", "#f5b041", "#fcd451", "#48c9b0", "#5499c7", "#85c1e9",
+  "#f5b041", "#52be80", "#48c9b0", "#a569bd",
+];
+/** Stable room palette matching the MC1808 reference card. */
+export const roomColor = (id: number) => ROOM_COLORS[(Math.abs(id) - 1 + ROOM_COLORS.length) % ROOM_COLORS.length];
 
 const MAX_ZOOM = 8;
 const TAP_SLOP = 6;
@@ -445,10 +449,8 @@ export class DreameCardMap extends LitElement {
       touch-action: pan-y;
       border-radius: var(--ha-border-radius-lg, 12px);
       --map-accent: var(--card-accent, var(--primary-color));
-      background:
-        radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--map-accent) 9%, transparent), transparent 58%),
-        linear-gradient(160deg, #0b1020 0%, #121a2c 58%, #0d1424 100%);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--map-accent) 16%, transparent);
+      background: linear-gradient(160deg, rgb(15, 21, 35) 0%, rgb(27, 37, 60) 100%);
+      box-shadow: inset 0 0 0 1px rgba(74, 100, 146, 0.16);
     }
     :host([interactive]) {
       touch-action: none;
@@ -462,35 +464,52 @@ export class DreameCardMap extends LitElement {
     }
     .floor {
       fill: url(#floor-gradient);
-      opacity: 0.96;
+      opacity: 0.98;
     }
     .floor-grid {
       fill: url(#floor-grid);
-      opacity: 0.5;
+      opacity: 0.42;
       pointer-events: none;
     }
     .walls {
-      fill: #e8eef8;
-      opacity: 0.58;
+      fill: #a8c4e8;
+      opacity: 0.82;
     }
     .room {
       fill: var(--room-color);
-      fill-opacity: 0.30;
+      fill-opacity: 0.23;
       stroke: var(--room-color);
-      stroke-opacity: 0.18;
-      stroke-width: 1;
+      stroke-opacity: 0.46;
+      stroke-width: 0.85;
       vector-effect: non-scaling-stroke;
       transition: fill-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out,
         stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
     }
+    .room-glow {
+      fill: none;
+      stroke: var(--room-color);
+      stroke-width: 1.8;
+      stroke-opacity: 0.48;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 0 4px var(--room-color));
+      pointer-events: none;
+      transition: stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
+    }
     :host([mode="rooms"]) .room {
-      fill-opacity: 0.15;
-      stroke-opacity: 0.10;
+      fill-opacity: 0.11;
+      stroke-opacity: 0.32;
+    }
+    :host([mode="rooms"]) .room-glow {
+      stroke-opacity: 0.34;
     }
     :host([mode="rooms"]) .room.selected,
     .room.selected {
-      fill-opacity: 0.72;
-      stroke-opacity: 0.48;
+      fill-opacity: 0.68;
+      stroke-opacity: 0.78;
+    }
+    :host([mode="rooms"]) .room.selected + .room-glow,
+    .room.selected + .room-glow {
+      stroke-opacity: 0.92;
     }
     .room.hidden-room {
       opacity: 0.08;
@@ -802,19 +821,21 @@ export class DreameCardMap extends LitElement {
     return svg`
       <defs>
         <linearGradient id="floor-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#0f1728"></stop>
-          <stop offset="58%" stop-color="#151f34"></stop>
-          <stop offset="100%" stop-color="#0d1526"></stop>
+          <stop offset="0%" stop-color="#0f1523"></stop>
+          <stop offset="100%" stop-color="#1b253c"></stop>
         </linearGradient>
         <pattern id="floor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"></path>
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(74,100,146,0.30)" stroke-width="1"></path>
         </pattern>
       </defs>
       <g transform="scale(${ps})" shape-rendering="crispEdges">
         <path class="floor" d=${m.floor}></path>
         <path class="floor-grid" d=${m.floor}></path>
         ${m.segments.map(
-          (s) => svg`<path class="room ${sel.has(s.id) ? "selected" : ""} ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>`,
+          (s) => svg`
+            <path class="room ${sel.has(s.id) ? "selected" : ""} ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
+            <path class="room-glow" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
+          `,
         )}
         <path class="walls" d=${m.walls}></path>
       </g>
