@@ -50,7 +50,7 @@ export class DreameCardDialog extends LitElement {
     .dialog-content {
       padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
     }
-  `;
+  `];
 
   @property({ attribute: false })
   public params?: DreameCardDialogParams;
