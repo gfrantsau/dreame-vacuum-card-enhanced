@@ -1139,65 +1139,23 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
   a.text-button {
     text-decoration: none;
   }
-  /* Confirmation matches the compact dropdown surface, including its glass-like material and entrance motion. */
-  .confirm-dialog {
-    width: min(320px, calc(100vw - 32px));
-    max-width: calc(100vw - 32px);
-    margin: auto;
-    padding: var(--ha-space-2, 8px) 0;
-    border: 1px solid color-mix(in srgb, var(--primary-text-color) 16%, transparent);
-    border-radius: var(--ha-border-radius-lg, 12px);
-    background: color-mix(in srgb, var(--card-background-color, Canvas) 72%, transparent);
-    color: var(--primary-text-color);
-    box-shadow: var(--ha-box-shadow-m, 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16));
-    backdrop-filter: blur(20px) saturate(1.15);
-    -webkit-backdrop-filter: blur(20px) saturate(1.15);
-    font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
-    overflow: hidden;
-  }
-  .confirm-dialog[open] {
-    animation: menu-in var(--ha-animation-duration-fast, 150ms) ease-out;
-  }
-  .confirm-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.18);
-  }
-  .confirm-dialog-content {
+  /* Confirmation content uses Home Assistant's native adaptive dialog surface. */
+  .confirm-content {
     display: flex;
     flex-direction: column;
-    gap: var(--ha-space-2, 8px);
+    gap: var(--ha-space-4, 16px);
+    padding: var(--ha-space-5, 20px);
   }
-  .confirm-dialog-title {
-    padding: 8px var(--ha-space-4, 16px);
-    font-size: var(--ha-font-size-m, 14px);
-    font-weight: var(--ha-font-weight-medium, 500);
-    line-height: 20px;
-  }
-  .confirm-dialog-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ha-space-1, 4px);
-    padding: 0 var(--ha-space-2, 8px);
-  }
-  .confirm-dialog-cancel,
-  .confirm-dialog-confirm {
-    min-height: 48px;
-    padding: 0 var(--ha-space-3, 12px);
-    border-radius: var(--ha-border-radius-md, 8px);
-    font-size: var(--ha-font-size-m, 14px);
-    line-height: 20px;
-    font-weight: var(--ha-font-weight-medium, 500);
-  }
-  .confirm-dialog-cancel {
+  .confirm-title {
     color: var(--primary-text-color);
+    font-size: var(--ha-font-size-m, 16px);
+    font-weight: var(--ha-font-weight-medium, 500);
+    line-height: 24px;
   }
-  .confirm-dialog-confirm {
-    color: var(--error-color, #db4437);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .confirm-dialog-cancel:hover,
-    .confirm-dialog-confirm:hover {
-      background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
-    }
+  .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--ha-space-2, 8px);
   }
 
   /* progress bar */
@@ -2515,7 +2473,7 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
     .dialog-content {
       padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
     }
-  `];function xe(n){let i=n.currentTarget;if(Math.abs(n.deltaY)<=Math.abs(n.deltaX)||i.scrollWidth<=i.clientWidth)return;let e=i.scrollWidth-i.clientWidth,t=Math.max(0,Math.min(e,i.scrollLeft+n.deltaY));t!==i.scrollLeft&&(n.preventDefault(),i.scrollLeft=t)}function Ct(n){if(!(n instanceof HTMLElement))return;let i=n.scrollWidth-n.clientWidth;n.toggleAttribute("data-more-start",n.scrollLeft>1),n.toggleAttribute("data-more-end",n.scrollLeft<i-1)}var we=n=>Ct(n.currentTarget),We=new WeakMap;function $e(n){if(n.pointerType!=="mouse"||n.button!==0)return;let i=n.currentTarget;i.scrollWidth<=i.clientWidth||We.set(i,{pointerId:n.pointerId,startX:n.clientX,startLeft:i.scrollLeft,moved:!1})}function ke(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId)return;let t=n.clientX-e.startX;if(!e.moved){if(Math.abs(t)<5)return;e.moved=!0,i.setPointerCapture(n.pointerId),i.setAttribute("data-dragging","")}n.preventDefault(),i.scrollLeft=e.startLeft-t}function O(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId||(We.delete(i),i.removeAttribute("data-dragging"),!e.moved))return;let t=o=>{o.stopPropagation(),o.preventDefault()};i.addEventListener("click",t,{capture:!0,once:!0}),window.setTimeout(()=>i.removeEventListener("click",t,{capture:!0}),0)}var A=["all","rooms","zone","spot","goto"];var Zi="0.1.55",Ye="dreame-card",Ht="dreame-card-editor",Fo=new Set(["primary","accent","red","pink","purple","deep-purple","indigo","blue","light-blue","cyan","teal","green","light-green","lime","yellow","amber","orange","deep-orange","brown","light-grey","grey","dark-grey","blue-grey","black","white","disabled"]),jo=n=>Fo.has(n)?`var(--${n}-color)`:n,Ko={all:"mdi:home-outline",rooms:"mdi:floor-plan",zone:"mdi:selection-drag",spot:"mdi:target",goto:"mdi:map-marker-outline"},Fi=new Set(["no_error","none","0",""]),Bo=new Set(["idle","completed","complete","off","standby","no_task","not_performed","drying_complete"]),ji=new Set(["installed","enabled","normal","ok","sufficient","available","idle"]),Ki=["sensor.clean_water_tank_status","sensor.dirty_water_tank_status","sensor.dust_bag_status","sensor.detergent_status"],Zo=5e3,Pt=[],Bi=48,Wo=700;function Yo(n,i){if(!Number.isFinite(n))return"mdi:battery-unknown";let e=Math.round(n/10)*10;return i?e>=100?"mdi:battery-charging-100":e<=0?"mdi:battery-charging-outline":`mdi:battery-charging-${e}`:e>=100?"mdi:battery":e<=0?"mdi:battery-outline":`mdi:battery-${e}`}var Se=class extends ${constructor(){super(...arguments);this.res={deviceName:"",global:new Map,rooms:new Map,all:[]};this.expanded=new Set;this._mode="all";this._selected=[];this._zones=[];this._repeats=1;this._pending=new Map;this._drafts=new Map;this._loader=new De(()=>this._requestUpdate());this.remoteFast=!1;this._remote=new Ve(e=>this._sendRemoteMove(e),400,e=>this._handleRemoteError(e));this._obstaclePop=new se(this,"obstacle-pop",240);this._historyMapStatus=new Map;this._historyMapCache=new Ue;this._onVisibility=()=>{document.visibilityState==="visible"&&this._syncMap()}}static getConfigElement(){return document.createElement(Ht)}static getStubConfig(e){let t=ci(e);return t?{device_id:t}:{}}_requestUpdate(){this.requestUpdate(),this._sheetDialog?.requestUpdate()}registerSheetDialog(e){this._sheetDialog=e}unregisterSheetDialog(e){this._sheetDialog===e&&(this._sheetDialog=void 0)}setConfig(e){if(!e)throw new Error("Invalid configuration");if(e.modes&&(!Array.isArray(e.modes)||e.modes.some(o=>!A.includes(o))))throw new Error(`modes must be a list of: ${A.join(", ")}`);let t=this._config?.device_id!==e.device_id||this._config?.entity!==e.entity;this._config={...e},this._mode=e.default_mode&&A.includes(e.default_mode)?e.default_mode:e.modes?.[0]??"all",t&&this._resetRobotState(),e.color?this.style.setProperty("--card-accent",jo(e.color)):this.style.removeProperty("--card-accent"),this._hass&&(this.res=J(this._hass,this._config),this._syncMap()),this._requestUpdate()}set hass(e){let t=this._hass;this._hass=e,this._config&&((!t||t.entities!==e.entities||t.devices!==e.devices)&&(this.res=J(e,this._config)),this._followFloor(),this._dropSettledPending(),this._syncMap(),(!t||this._changed(t,e))&&this._requestUpdate())}_resetRobotState(){this.isConnected&&(this._obstaclePop.close(),this._sheetDialog?.remove(),this._sheetDialog=void 0),this._remoteHalt(!1),this._sheet=void 0,this.confirmation=void 0,this.timePicker=void 0,this.expanded.clear(),this._selected=[],this._zones=[],this._point=void 0,this._floor=void 0,this._repeats=1,this._pending.clear(),this._historyMapStatus.clear(),this._drafts.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0),this._image=void 0,this._imageLoading=void 0,this._imageModel=void 0,this._extrasCache=void 0}_followFloor(){let e=Ne(this.vacuum);e!==void 0&&(this._floor!==void 0&&e!==this._floor&&this._clearSelection(),this._floor=e)}_syncMap(){let e=this._hass;if(!e||!this._config)return;let t=this.st(this.eid("camera.map_data")),o=v(t)?t.attributes.entity_picture:void 0,r=this.mapCamera?.attributes.frame_id,s=o?`${o}#${r??t?.last_updated??""}`:void 0,c=this.vacuum,a=Number(this.st(this.eid("sensor.cleaned_area"))?.state),d=!!c&&E.has(c.state)&&Number.isFinite(a)&&a>0;this._loader.update(e,o,s,d),this._usesImage()&&this._loadImage()}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this._onVisibility),this._syncMap()}get hass(){return this._hass}_changed(e,t){return e.entities!==t.entities||e.devices!==t.devices||e.locale!==t.locale||e.language!==t.language||e.themes!==t.themes?!0:this.res.all.some(o=>e.states[o]!==t.states[o])||!!this.res.vacuum&&e.states[this.res.vacuum]!==t.states[this.res.vacuum]}disconnectedCallback(){this._sheetDialog?.remove(),this._sheetDialog=void 0,super.disconnectedCallback(),document.removeEventListener("visibilitychange",this._onVisibility),this._remoteHalt(!0),this._loader.dispose(),this._imageLoading=void 0;for(let e of this._drafts.values())window.clearTimeout(e.timer);this._drafts.clear(),this._pending.clear(),this._historyMapStatus.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0)}getCardSize(){return 9}getGridOptions(){return{columns:12,min_columns:6}}t(e,t){return x(this._hass,e,t)}st(e){return e?this._hass?.states[e]:void 0}eid(e){return this.res.global.get(e)}roomEntity(e,t){return this.res.rooms.get(e)?.get(t)}get vacuum(){return this.st(this.res.vacuum)}get mapCamera(){return this.st(this.eid("camera.map"))}value(e){let t=this._drafts.get(e);if(t)return String(t.value);let o=this._pending.get(e);return o&&o.until>Date.now()?o.value:this.st(e)?.state}historyMapStatus(e){let t=Mi(e),o=this._historyMapStatus.get(t.key);if(o?.status==="valid")return"valid";if(o?.status==="loading"&&o.token===t.token)return"loading";if(o?.status==="invalid"&&o.token===t.token)return"invalid";let r=this._historyMapCache.get(t.key);if(r)return this._historyMapStatus.set(t.key,{status:r,token:t.token}),r;this._historyMapStatus.set(t.key,{status:"loading",token:t.token});let s=new Image;return s.onload=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"valid",token:t.token}),this._historyMapCache.set(t.key,"valid"),this._requestUpdate())},s.onerror=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"invalid",token:t.token}),this._historyMapCache.set(t.key,"invalid"),this._requestUpdate())},s.src=e,"loading"}label(e,t){return Q(this.st(e),this.res.deviceName,t)}fmt(e,t){try{return this._hass?.formatEntityState?.(e,t)??t??e.state}catch{return t??e.state}}setOption(e,t){this._optimistic(e,t),this._call("select","select_option",{entity_id:e,option:t})}setSwitch(e,t){this._optimistic(e,t?"on":"off"),this._call("switch",t?"turn_on":"turn_off",{entity_id:e})}stepNumber(e,t){let o=this._drafts.get(e);o&&window.clearTimeout(o.timer);let r=window.setTimeout(()=>{this._drafts.delete(e),this._optimistic(e,String(t)),this._call("number","set_value",{entity_id:e,value:t})},Wo);this._drafts.set(e,{value:t,timer:r}),this._requestUpdate()}press(e){this._call("button","press",{entity_id:e})}setTime(e,t){this._optimistic(e,t),this._call("time","set_value",{entity_id:e,time:t})}openTimePicker(e,t){let o=(this.value(e)??this.st(e)?.state??"00:00").slice(0,5),r=/^(\d{1,2}):(\d{2})$/.exec(o),s=Math.min(23,Math.max(0,Number(r?.[1]??0))),c=Math.min(59,Math.max(0,Number(r?.[2]??0)));this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.confirmation=void 0,this.timePicker={id:e,name:t,hour:s,minute:c},this._requestUpdate()}moreInfo(e){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e},bubbles:!0,composed:!0}))}confirm(e){this.renderRoot.querySelector(".confirm-dialog")?.close(),this.confirmation=e,this._requestUpdate()}_resolveConfirmation(e){let t=this.confirmation;this.renderRoot.querySelector(".confirm-dialog")?.close(),this.confirmation=void 0,this._requestUpdate(),e&&t?.action()}_timePickerSelect(e,t){let o=this.timePicker;o&&(o[e]=t,this._requestUpdate())}_resolveTimePicker(e){let t=this.timePicker;if(this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.timePicker=void 0,e&&t){let r=String(t.hour).padStart(2,"0"),s=String(t.minute).padStart(2,"0");this.setTime(t.id,`${r}:${s}:00`)}else this._requestUpdate()}_timeWheel(e,t,o,r){return l`<select
+  `];function xe(n){let i=n.currentTarget;if(Math.abs(n.deltaY)<=Math.abs(n.deltaX)||i.scrollWidth<=i.clientWidth)return;let e=i.scrollWidth-i.clientWidth,t=Math.max(0,Math.min(e,i.scrollLeft+n.deltaY));t!==i.scrollLeft&&(n.preventDefault(),i.scrollLeft=t)}function Ct(n){if(!(n instanceof HTMLElement))return;let i=n.scrollWidth-n.clientWidth;n.toggleAttribute("data-more-start",n.scrollLeft>1),n.toggleAttribute("data-more-end",n.scrollLeft<i-1)}var we=n=>Ct(n.currentTarget),We=new WeakMap;function $e(n){if(n.pointerType!=="mouse"||n.button!==0)return;let i=n.currentTarget;i.scrollWidth<=i.clientWidth||We.set(i,{pointerId:n.pointerId,startX:n.clientX,startLeft:i.scrollLeft,moved:!1})}function ke(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId)return;let t=n.clientX-e.startX;if(!e.moved){if(Math.abs(t)<5)return;e.moved=!0,i.setPointerCapture(n.pointerId),i.setAttribute("data-dragging","")}n.preventDefault(),i.scrollLeft=e.startLeft-t}function O(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId||(We.delete(i),i.removeAttribute("data-dragging"),!e.moved))return;let t=o=>{o.stopPropagation(),o.preventDefault()};i.addEventListener("click",t,{capture:!0,once:!0}),window.setTimeout(()=>i.removeEventListener("click",t,{capture:!0}),0)}var A=["all","rooms","zone","spot","goto"];var Zi="0.1.56",Ye="dreame-card",Ht="dreame-card-editor",Fo=new Set(["primary","accent","red","pink","purple","deep-purple","indigo","blue","light-blue","cyan","teal","green","light-green","lime","yellow","amber","orange","deep-orange","brown","light-grey","grey","dark-grey","blue-grey","black","white","disabled"]),jo=n=>Fo.has(n)?`var(--${n}-color)`:n,Ko={all:"mdi:home-outline",rooms:"mdi:floor-plan",zone:"mdi:selection-drag",spot:"mdi:target",goto:"mdi:map-marker-outline"},Fi=new Set(["no_error","none","0",""]),Bo=new Set(["idle","completed","complete","off","standby","no_task","not_performed","drying_complete"]),ji=new Set(["installed","enabled","normal","ok","sufficient","available","idle"]),Ki=["sensor.clean_water_tank_status","sensor.dirty_water_tank_status","sensor.dust_bag_status","sensor.detergent_status"],Zo=5e3,Pt=[],Bi=48,Wo=700;function Yo(n,i){if(!Number.isFinite(n))return"mdi:battery-unknown";let e=Math.round(n/10)*10;return i?e>=100?"mdi:battery-charging-100":e<=0?"mdi:battery-charging-outline":`mdi:battery-charging-${e}`:e>=100?"mdi:battery":e<=0?"mdi:battery-outline":`mdi:battery-${e}`}var Se=class extends ${constructor(){super(...arguments);this.res={deviceName:"",global:new Map,rooms:new Map,all:[]};this.expanded=new Set;this._mode="all";this._selected=[];this._zones=[];this._repeats=1;this._pending=new Map;this._drafts=new Map;this._loader=new De(()=>this._requestUpdate());this.remoteFast=!1;this._remote=new Ve(e=>this._sendRemoteMove(e),400,e=>this._handleRemoteError(e));this._obstaclePop=new se(this,"obstacle-pop",240);this._historyMapStatus=new Map;this._historyMapCache=new Ue;this._onVisibility=()=>{document.visibilityState==="visible"&&this._syncMap()}}static getConfigElement(){return document.createElement(Ht)}static getStubConfig(e){let t=ci(e);return t?{device_id:t}:{}}_requestUpdate(){this.requestUpdate(),this._sheetDialog?.requestUpdate()}registerSheetDialog(e){this._sheetDialog=e}unregisterSheetDialog(e){this._sheetDialog===e&&(this._sheetDialog=void 0)}setConfig(e){if(!e)throw new Error("Invalid configuration");if(e.modes&&(!Array.isArray(e.modes)||e.modes.some(o=>!A.includes(o))))throw new Error(`modes must be a list of: ${A.join(", ")}`);let t=this._config?.device_id!==e.device_id||this._config?.entity!==e.entity;this._config={...e},this._mode=e.default_mode&&A.includes(e.default_mode)?e.default_mode:e.modes?.[0]??"all",t&&this._resetRobotState(),e.color?this.style.setProperty("--card-accent",jo(e.color)):this.style.removeProperty("--card-accent"),this._hass&&(this.res=J(this._hass,this._config),this._syncMap()),this._requestUpdate()}set hass(e){let t=this._hass;this._hass=e,this._config&&((!t||t.entities!==e.entities||t.devices!==e.devices)&&(this.res=J(e,this._config)),this._followFloor(),this._dropSettledPending(),this._syncMap(),(!t||this._changed(t,e))&&this._requestUpdate())}_resetRobotState(){this.isConnected&&(this._obstaclePop.close(),this._sheetDialog?.remove(),this._sheetDialog=void 0),this._remoteHalt(!1),this._sheet=void 0,this.confirmation=void 0,this.timePicker=void 0,this.expanded.clear(),this._selected=[],this._zones=[],this._point=void 0,this._floor=void 0,this._repeats=1,this._pending.clear(),this._historyMapStatus.clear(),this._drafts.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0),this._image=void 0,this._imageLoading=void 0,this._imageModel=void 0,this._extrasCache=void 0}_followFloor(){let e=Ne(this.vacuum);e!==void 0&&(this._floor!==void 0&&e!==this._floor&&this._clearSelection(),this._floor=e)}_syncMap(){let e=this._hass;if(!e||!this._config)return;let t=this.st(this.eid("camera.map_data")),o=v(t)?t.attributes.entity_picture:void 0,r=this.mapCamera?.attributes.frame_id,s=o?`${o}#${r??t?.last_updated??""}`:void 0,c=this.vacuum,a=Number(this.st(this.eid("sensor.cleaned_area"))?.state),d=!!c&&E.has(c.state)&&Number.isFinite(a)&&a>0;this._loader.update(e,o,s,d),this._usesImage()&&this._loadImage()}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this._onVisibility),this._syncMap()}get hass(){return this._hass}_changed(e,t){return e.entities!==t.entities||e.devices!==t.devices||e.locale!==t.locale||e.language!==t.language||e.themes!==t.themes?!0:this.res.all.some(o=>e.states[o]!==t.states[o])||!!this.res.vacuum&&e.states[this.res.vacuum]!==t.states[this.res.vacuum]}disconnectedCallback(){this._sheetDialog?.remove(),this._sheetDialog=void 0,super.disconnectedCallback(),document.removeEventListener("visibilitychange",this._onVisibility),this._remoteHalt(!0),this._loader.dispose(),this._imageLoading=void 0;for(let e of this._drafts.values())window.clearTimeout(e.timer);this._drafts.clear(),this._pending.clear(),this._historyMapStatus.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0)}getCardSize(){return 9}getGridOptions(){return{columns:12,min_columns:6}}t(e,t){return x(this._hass,e,t)}st(e){return e?this._hass?.states[e]:void 0}eid(e){return this.res.global.get(e)}roomEntity(e,t){return this.res.rooms.get(e)?.get(t)}get vacuum(){return this.st(this.res.vacuum)}get mapCamera(){return this.st(this.eid("camera.map"))}value(e){let t=this._drafts.get(e);if(t)return String(t.value);let o=this._pending.get(e);return o&&o.until>Date.now()?o.value:this.st(e)?.state}historyMapStatus(e){let t=Mi(e),o=this._historyMapStatus.get(t.key);if(o?.status==="valid")return"valid";if(o?.status==="loading"&&o.token===t.token)return"loading";if(o?.status==="invalid"&&o.token===t.token)return"invalid";let r=this._historyMapCache.get(t.key);if(r)return this._historyMapStatus.set(t.key,{status:r,token:t.token}),r;this._historyMapStatus.set(t.key,{status:"loading",token:t.token});let s=new Image;return s.onload=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"valid",token:t.token}),this._historyMapCache.set(t.key,"valid"),this._requestUpdate())},s.onerror=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"invalid",token:t.token}),this._historyMapCache.set(t.key,"invalid"),this._requestUpdate())},s.src=e,"loading"}label(e,t){return Q(this.st(e),this.res.deviceName,t)}fmt(e,t){try{return this._hass?.formatEntityState?.(e,t)??t??e.state}catch{return t??e.state}}setOption(e,t){this._optimistic(e,t),this._call("select","select_option",{entity_id:e,option:t})}setSwitch(e,t){this._optimistic(e,t?"on":"off"),this._call("switch",t?"turn_on":"turn_off",{entity_id:e})}stepNumber(e,t){let o=this._drafts.get(e);o&&window.clearTimeout(o.timer);let r=window.setTimeout(()=>{this._drafts.delete(e),this._optimistic(e,String(t)),this._call("number","set_value",{entity_id:e,value:t})},Wo);this._drafts.set(e,{value:t,timer:r}),this._requestUpdate()}press(e){this._call("button","press",{entity_id:e})}setTime(e,t){this._optimistic(e,t),this._call("time","set_value",{entity_id:e,time:t})}openTimePicker(e,t){let o=(this.value(e)??this.st(e)?.state??"00:00").slice(0,5),r=/^(\d{1,2}):(\d{2})$/.exec(o),s=Math.min(23,Math.max(0,Number(r?.[1]??0))),c=Math.min(59,Math.max(0,Number(r?.[2]??0)));this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.confirmation=void 0,this.timePicker={id:e,name:t,hour:s,minute:c},this._requestUpdate()}moreInfo(e){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e},bubbles:!0,composed:!0}))}confirm(e){this.renderRoot.querySelector(".confirm-dialog")?.close(),this.confirmation=e,this._requestUpdate()}_resolveConfirmation(e){let t=this.confirmation;this.confirmation=void 0,this._requestUpdate(),e&&t?.action()}_confirmationClosed(){this.confirmation=void 0,this._requestUpdate()}_timePickerSelect(e,t){let o=this.timePicker;o&&(o[e]=t,this._requestUpdate())}_resolveTimePicker(e){let t=this.timePicker;if(this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.timePicker=void 0,e&&t){let r=String(t.hour).padStart(2,"0"),s=String(t.minute).padStart(2,"0");this.setTime(t.id,`${r}:${s}:00`)}else this._requestUpdate()}_timeWheel(e,t,o,r){return l`<select
       class="time-wheel-native"
       aria-label=${r}
       .value=${String(o).padStart(2,"0")}
@@ -2534,23 +2492,34 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
         ${this._hidden("menu")?m:this._menu()}
       </div>
       ${this._sheet?m:this._obstaclePanel()}
-      ${this.confirmation?l`<dialog
-            class="confirm-dialog"
-            aria-label=${this.confirmation.label}
-            @cancel=${e=>{e.preventDefault(),this._resolveConfirmation(!1)}}
-          >
-            <div class="confirm-dialog-content">
-              <strong class="confirm-dialog-title">${this.confirmation.label}</strong>
-              <div class="confirm-dialog-actions">
-                <button type="button" class="confirm-dialog-cancel" @click=${()=>this._resolveConfirmation(!1)}>
-                  ${this.t("common.cancel")}
-                </button>
-                <button type="button" class="confirm-dialog-confirm" @click=${()=>this._resolveConfirmation(!0)}>
-                  ${this.t("common.confirm")}
-                </button>
+      <ha-adaptive-dialog
+        .open=${!!this.confirmation}
+        .width=${"small"}
+        .accessibleLabel=${this.confirmation?.label??""}
+        @closed=${()=>this._confirmationClosed()}
+        style="--dialog-content-padding:0;--ha-dialog-width-md:360px;--ha-bottom-sheet-content-padding:0;"
+      >
+        ${this.confirmation?l`
+              <div class="confirm-content">
+                <div class="confirm-title">${this.confirmation.label}</div>
+                <div class="confirm-actions">
+                  <ha-button
+                    appearance="plain"
+                    @click=${()=>this._resolveConfirmation(!1)}
+                  >
+                    ${this.t("common.cancel")}
+                  </ha-button>
+                  <ha-button
+                    appearance="plain"
+                    variant="danger"
+                    @click=${()=>this._resolveConfirmation(!0)}
+                  >
+                    ${this.t("common.confirm")}
+                  </ha-button>
+                </div>
               </div>
-            </div>
-          </dialog>`:m}
+            `:m}
+      </ha-adaptive-dialog>
       ${this.timePicker?l`<dialog
             class="time-picker-dialog"
             aria-label=${this.timePicker.name}
@@ -2582,7 +2551,7 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
             </div>
           </dialog>`:m}
     </ha-card>
-  `:l`<ha-card><div class="card"><div class="alert warning" style="margin-top:12px"><ha-icon icon="mdi:robot-vacuum-alert"></ha-icon><div class="alert-text">${this.t("error.not_found")}</div></div></div></ha-card>`}updated(){let e=this.renderRoot.querySelector(".confirm-dialog");this.confirmation&&e&&!e.open&&e.showModal();let t=this.renderRoot.querySelector(".time-picker-dialog");this.timePicker&&t&&!t.open&&t.showModal()}_header(){let e=this.vacuum,t=this.st(this.eid("sensor.error")),o=e.state==="error"||v(t)&&!Fi.has(t.state),r=E.has(e.state)||!!e.attributes.washing||!!e.attributes.drying,s=o?"var(--error-color, #db4437)":r?"var(--card-accent)":"var(--state-inactive-color, #9e9e9e)",c=this.st(this.eid("sensor.state")),a=this.st(this.eid("sensor.status")),d=[v(c)?this.fmt(c):v(a)?this.fmt(a):this.fmt(e)],p=this.st(this.eid("sensor.cleaning_progress"));E.has(e.state)&&v(p)&&Number(p.state)>0&&d.push(this.fmt(p));let u=this.st(this.eid("sensor.current_room"));e.state==="cleaning"&&v(u)&&d.push(u.state);let f=this._config.name||this.res.deviceName||String(e.attributes.friendly_name??""),h=this.st(this.eid("sensor.battery_level")),g=v(h)?Number(h.state):Number(e.attributes.battery_level??e.attributes.battery),b=this.st(this.eid("binary_sensor.charging_state"))?.state==="on"||!!e.attributes.charging,_=g<=15?"var(--error-color, #db4437)":g<=30?"var(--warning-color, #ffa600)":b?"var(--success-color, #43a047)":"var(--secondary-text-color)",w=this._config.icon||(o?"mdi:robot-vacuum-alert":"mdi:robot-vacuum"),z=()=>this.moreInfo(e.entity_id);return l`<div class="tile" style="--tile-color:${s}">
+  `:l`<ha-card><div class="card"><div class="alert warning" style="margin-top:12px"><ha-icon icon="mdi:robot-vacuum-alert"></ha-icon><div class="alert-text">${this.t("error.not_found")}</div></div></div></ha-card>`}updated(){let e=this.renderRoot.querySelector(".time-picker-dialog");this.timePicker&&e&&!e.open&&e.showModal()}_header(){let e=this.vacuum,t=this.st(this.eid("sensor.error")),o=e.state==="error"||v(t)&&!Fi.has(t.state),r=E.has(e.state)||!!e.attributes.washing||!!e.attributes.drying,s=o?"var(--error-color, #db4437)":r?"var(--card-accent)":"var(--state-inactive-color, #9e9e9e)",c=this.st(this.eid("sensor.state")),a=this.st(this.eid("sensor.status")),d=[v(c)?this.fmt(c):v(a)?this.fmt(a):this.fmt(e)],p=this.st(this.eid("sensor.cleaning_progress"));E.has(e.state)&&v(p)&&Number(p.state)>0&&d.push(this.fmt(p));let u=this.st(this.eid("sensor.current_room"));e.state==="cleaning"&&v(u)&&d.push(u.state);let f=this._config.name||this.res.deviceName||String(e.attributes.friendly_name??""),h=this.st(this.eid("sensor.battery_level")),g=v(h)?Number(h.state):Number(e.attributes.battery_level??e.attributes.battery),b=this.st(this.eid("binary_sensor.charging_state"))?.state==="on"||!!e.attributes.charging,_=g<=15?"var(--error-color, #db4437)":g<=30?"var(--warning-color, #ffa600)":b?"var(--success-color, #43a047)":"var(--secondary-text-color)",w=this._config.icon||(o?"mdi:robot-vacuum-alert":"mdi:robot-vacuum"),z=()=>this.moreInfo(e.entity_id);return l`<div class="tile" style="--tile-color:${s}">
       <div class="tile-main" role="button" tabindex="0" @click=${z} @keydown=${re(z)}>
         <div class="tile-icon"><ha-icon icon=${w}></ha-icon>${o?l`<span class="badge"><ha-icon icon="mdi:exclamation-thick"></ha-icon></span>`:m}</div>
         <div class="tile-info">
