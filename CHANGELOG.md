@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.12] - 2026-12-21
+
+### Fixes
+- **Modal page scroll lock**: lock the Home Assistant top-level page scroll position while a control sheet is open, allowing only the sheet's own content to scroll.
+- **Modal interaction reliability**: remove the previous global wheel/touch interception that could survive a dialog DOM replacement and interfere with subsequent button presses.
+
 ## [0.1.11] - 2026-12-21
 
 ### Fixes
@@ -112,6 +118,7 @@ First release of **Dreame Vacuum Card**, a native-style Home Assistant dashboard
 - `Tasshack/dreame-vacuum` integration
 - Enable `camera.<name>_map_data` (*Current map data*) for the interactive vector map
 
+[0.1.12]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.12
 [0.1.11]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.11
 [0.1.10]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.10
 [0.1.9]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.9
