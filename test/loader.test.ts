@@ -117,6 +117,21 @@ test("dispose while queued or in-flight allows updates to resume after reconnect
   loader.dispose();
 });
 
+test("dispose does not notify after the card is disconnected", async () => {
+  let changes = 0;
+  let resolveFetch!: (response: Response) => void;
+  const hass = fakeHass(() => new Promise<Response>((resolve) => { resolveFetch = resolve; }));
+  const loader = new MapLoader(() => { changes++; }, 0, 1000, 10);
+
+  loader.update(hass, "/map?v=1");
+  await until(() => !!resolveFetch);
+  loader.dispose();
+  resolveFetch(new Response(makeMapPng(fakeMap([])) as BodyInit, { status: 200 }));
+  await wait(5);
+
+  assert.equal(changes, 0);
+});
+
 test("failed fetch does not poison loadedKey and retries on subsequent update", async () => {
   let calls = 0;
   const hass = fakeHass(() => {
