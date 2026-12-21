@@ -24,7 +24,7 @@ import { MapLoader } from "./map/loader";
 import { buildImageMap, readCarpets, readFurniture, readObstacles, type Furniture, type ImageMap, type MapModel, type Obstacle } from "./map/model";
 import { worldBox } from "./map/viewport";
 import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
-import { numberInput, onKey, selectPill } from "./controls";
+import { numberInput, onKey, selectPill, type ConfirmationRequest } from "./controls";
 import { Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
 import { HistoryMapCache, historyMapKey } from "./history-cache";
@@ -99,7 +99,7 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   res: Resolved = { deviceName: "", global: new Map(), rooms: new Map(), all: [] };
-  confirming?: string;
+  confirmation?: ConfirmationRequest;
   expanded = new Set<string>();
 
   private _config?: CardConfig;
@@ -194,7 +194,7 @@ export class DreameCard extends LitElement implements SheetHost {
     }
     this._remoteHalt(false);
     this._sheet = undefined;
-    this.confirming = undefined;
+    this.confirmation = undefined;
     this.expanded.clear();
     this._selected = [];
     this._zones = [];
@@ -419,10 +419,21 @@ export class DreameCard extends LitElement implements SheetHost {
     this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
   }
 
-  /** Marks the button waiting for confirmation (undefined clears it). */
-  confirm(id: string | undefined) {
-    this.confirming = id;
+  /** Opens or clears the shared confirmation popup. */
+  confirm(request: ConfirmationRequest | undefined) {
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>(".confirm-dialog");
+    dialog?.close();
+    this.confirmation = request;
     this._requestUpdate();
+  }
+
+  private _resolveConfirmation(confirmed: boolean) {
+    const request = this.confirmation;
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>(".confirm-dialog");
+    dialog?.close();
+    this.confirmation = undefined;
+    this._requestUpdate();
+    if (confirmed) request?.action();
   }
 
   /** Opens or closes an expandable item (room, history run). */
@@ -706,8 +717,37 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("menu") ? nothing : this._menu()}
       </div>
       ${this._sheet ? nothing : this._obstaclePanel()}
+      ${this.confirmation
+        ? html`<dialog
+            class="confirm-dialog"
+            aria-label=${this.confirmation.label}
+            @cancel=${(e: Event) => {
+              e.preventDefault();
+              this._resolveConfirmation(false);
+            }}
+          >
+            <div class="confirm-dialog-content">
+              <strong class="confirm-dialog-title">${this.confirmation.label}</strong>
+              <div class="confirm-dialog-actions">
+                <button type="button" class="confirm-dialog-cancel" @click=${() => this._resolveConfirmation(false)}>
+                  ${this.t("common.cancel")}
+                </button>
+                <button type="button" class="confirm-dialog-confirm" @click=${() => this._resolveConfirmation(true)}>
+                  ${this.t("common.confirm")}
+                </button>
+              </div>
+            </div>
+          </dialog>`
+        : nothing}
     </ha-card>
   `;
+  }
+
+  protected updated() {
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>(".confirm-dialog");
+    if (this.confirmation && dialog && !dialog.open) {
+      dialog.showModal();
+    }
   }
 
   /** Tile-style header: icon tinted by state, name, status line and battery. */
@@ -1190,7 +1230,7 @@ export class DreameCard extends LitElement implements SheetHost {
     const scrollSnapshot = this._sheetScrollSnapshot();
     if (name !== "remote") this._remoteHalt(true);
     this._sheet = name;
-    this.confirming = undefined;
+    this.confirmation = undefined;
     this._requestUpdate();
 
     this.dispatchEvent(
@@ -1219,7 +1259,7 @@ export class DreameCard extends LitElement implements SheetHost {
   private _closeSheet() {
     this._remoteHalt(true);
     this._sheet = undefined;
-    this.confirming = undefined;
+    this.confirmation = undefined;
     this._requestUpdate();
   }
 }
