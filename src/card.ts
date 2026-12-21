@@ -704,7 +704,7 @@ export class DreameCard extends LitElement implements SheetHost {
       ${this._sheet ? nothing : this._selectMenu()}
       ${this._sheet ? nothing : this._obstaclePanel()}
     </ha-card>
-    ${this._dialog()}`;
+  `;
   }
 
   /** Tile-style header: icon tinted by state, name, status line and battery. */
