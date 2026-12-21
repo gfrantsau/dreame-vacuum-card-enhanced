@@ -763,12 +763,30 @@ var Te=globalThis,Ce=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
     padding: var(--ha-space-1, 4px) var(--ha-space-4, 16px) var(--ha-space-3, 12px);
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-padding-inline: var(--ha-space-4, 16px);
     border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
     background: Canvas;
     touch-action: pan-x;
   }
   .dialog-tabs .chip {
     flex: none;
+  }
+  .dialog-tabs .chip {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 120ms ease-in-out,
+      color 120ms ease-in-out,
+      box-shadow 120ms ease-in-out;
+  }
+  .dialog-tabs .chip[aria-selected="true"] {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--card-accent) 20%, transparent);
+    color: var(--card-accent);
+    box-shadow: inset 0 0 0 2px var(--card-accent);
+    font-weight: var(--ha-font-weight-medium, 500);
+  }
+  .dialog-tabs .chip[aria-selected="true"]::before {
+    display: none;
   }
   .dialog-content {
     padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
