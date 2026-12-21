@@ -1911,13 +1911,15 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
           <stop offset="60%" stop-color="#121a2c"></stop>
           <stop offset="100%" stop-color="#0d1424"></stop>
         </linearGradient>
-        <pattern id="floor-grid" width="22" height="22" patternUnits="userSpaceOnUse">
-          <path d="M 22 0 L 0 0 0 22" fill="none" stroke="rgba(74,100,146,0.18)" stroke-width="0.8"></path>
+        <pattern id="floor-grid" width="3" height="3" patternUnits="userSpaceOnUse">
+          <path d="M 3 0 L 0 0 0 3" fill="none" stroke="rgba(110,139,177,0.22)" stroke-width="0.32"></path>
         </pattern>
       </defs>
       <g transform="scale(${t})" shape-rendering="crispEdges">
         <path class="floor" d=${e.floor}></path>
         <path class="floor-grid" d=${e.floor}></path>
+        <path class="floor-boundary-glow" d=${e.floor}></path>
+        <path class="floor-boundary" d=${e.floor}></path>
         ${e.segments.map(c=>y`
             <path class="room ${o.has(c.id)?"selected":""} ${r.has(c.id)?"hidden-room":""}" style="--room-color:${K(c.id)}" d=${c.d}></path>
             <path class="room-glow ${r.has(c.id)?"hidden-room":""}" style="--room-color:${K(c.id)}" d=${c.d}></path>
@@ -1944,8 +1946,7 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
         <circle class="robot-body" vector-effect="non-scaling-stroke" r="17"></circle>
         <circle class="robot-lidar" cx="0" cy="-8" r="5.5"></circle>
       </g>`}_overlays(e){let t=this._shownZones.map((r,s)=>y`<polygon class="zone ${this._edit?.index===s?"editing":""}" vector-effect="non-scaling-stroke" points=${yt(e,r).join(" ")}></polygon>`),o=y``;if(this._draft){let r=xt(e,this._draft[0],this._draft[1]);o=y`<polygon class="zone draft" vector-effect="non-scaling-stroke" points=${yt(e,r).join(" ")}></polygon>`}return y`${t}${o}`}_labels(e){let t=this._view,o=ie(t,this._size[0]),r=new Map(this.selected.map((h,f)=>[h,f+1])),s=new Map;if(e.kind==="vector")for(let h of e.segments)s.set(h.id,{mid:h.mid,size:h.size});else for(let h of e.rooms)s.set(h.id,{mid:h.mid});let c=this.showLabels?this.rooms.map(h=>{let f=s.get(h.id);if(!f||h.hidden)return m;let[u,g]=this._toScreen(f.mid);if(u<-40||g<-20||u>this._size[0]+40||g>this._size[1]+20)return m;let b=r.get(h.id);if(e.kind==="image"&&!b)return m;let _=this.rotation%180?f.size?.[1]:f.size?.[0],z=(_?_*o:999)>70,L=h.icon&&/^mdi:[a-z0-9-]+$/.test(h.icon)?h.icon:"mdi:home-outline";return l`<div class="label ${z||b?"":"icon-only"}" style="left:${u}px;top:${g}px;--room-color:${K(h.id)}">
-            ${b?l`<span class="order">${b}</span>`:l`<ha-icon icon=${Mo(L)}></ha-icon>`}
-            ${z?l`<span class="name">${h.name}</span>`:m}
+            ${b?l`<span class="order">${b}</span>`:z?l`<span class="name">${h.name}</span>`:l`<ha-icon icon=${Mo(L)}></ha-icon>`}
           </div>`}):[],a=this._shownZones.map((h,f)=>{let{screen:u}=this._corners(h),g=u.reduce((_,w)=>w[0]-w[1]>_[0]-_[1]?w:_),b=u[this._handleCorner(u)];return l`<button
           class="zone-delete overlay-control"
           style="left:${g[0]}px;top:${g[1]}px"
@@ -1997,19 +1998,39 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
     }
     .floor-grid {
       fill: url(#floor-grid);
-      opacity: 0.24;
+      opacity: 0.30;
+      pointer-events: none;
+    }
+    .floor-boundary {
+      fill: none;
+      stroke: #b7c8e2;
+      stroke-opacity: 0.72;
+      stroke-width: 0.62;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+    .floor-boundary-glow {
+      fill: none;
+      stroke: #85c1e9;
+      stroke-opacity: 0.14;
+      stroke-width: 2.8;
+      vector-effect: non-scaling-stroke;
+      filter: blur(2px);
       pointer-events: none;
     }
     .walls {
-      fill: #a8c4e8;
-      opacity: 0.76;
+      fill: none;
+      stroke: #a8c4e8;
+      stroke-opacity: 0.22;
+      stroke-width: 0.45;
+      vector-effect: non-scaling-stroke;
     }
     .room {
       fill: var(--room-color);
-      fill-opacity: 0.20;
-      stroke: #a8c4e8;
-      stroke-opacity: 0.55;
-      stroke-width: 0.72;
+      fill-opacity: 0.08;
+      stroke: #b7c8e2;
+      stroke-opacity: 0.48;
+      stroke-width: 0.55;
       vector-effect: non-scaling-stroke;
       transition: fill-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out,
         stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
@@ -2017,29 +2038,29 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
     .room-glow {
       fill: none;
       stroke: var(--room-color);
-      stroke-width: 3.2;
-      stroke-opacity: 0.18;
+      stroke-width: 2.8;
+      stroke-opacity: 0.09;
       vector-effect: non-scaling-stroke;
-      filter: blur(3px);
+      filter: blur(2.4px);
       pointer-events: none;
       transition: stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
     }
     :host([mode="rooms"]) .room {
-      fill-opacity: 0.30;
-      stroke-opacity: 0.62;
+      fill-opacity: 0.18;
+      stroke-opacity: 0.58;
     }
     :host([mode="rooms"]) .room-glow {
-      stroke-opacity: 0.24;
+      stroke-opacity: 0.13;
     }
     :host([mode="rooms"]) .room.selected,
     .room.selected {
-      fill-opacity: 0.62;
-      stroke: #dce9fb;
-      stroke-opacity: 0.86;
+      fill-opacity: 0.42;
+      stroke: #e2ecfb;
+      stroke-opacity: 0.82;
     }
     :host([mode="rooms"]) .room.selected + .room-glow,
     .room.selected + .room-glow {
-      stroke-opacity: 0.46;
+      stroke-opacity: 0.30;
     }
     .room.hidden-room {
       opacity: 0.08;
@@ -2172,21 +2193,22 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
       transform: translate(-50%, -50%);
       display: flex;
       align-items: center;
-      gap: 4px;
-      max-width: 140px;
-      padding: 2px 8px 2px 4px;
+      gap: 5px;
+      max-width: 180px;
+      padding: 0;
       box-sizing: border-box;
-      border-radius: var(--ha-border-radius-pill, 9999px);
-      background: rgba(10, 15, 26, 0.72);
-      border: 1px solid rgba(255,255,255,0.10);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      font-size: var(--ha-font-size-xs, 10px);
-      font-weight: var(--ha-font-weight-medium, 500);
-      line-height: 16px;
-      color: #eaf1ff;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+      color: #e8eef8;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.72), 0 0 10px rgba(7, 14, 28, 0.65);
       white-space: nowrap;
+      pointer-events: none;
       --mdc-icon-size: 14px;
     }
     .label.icon-only {
@@ -2611,7 +2633,7 @@ var Re=globalThis,Te=Re.ShadowRoot&&(Re.ShadyCSS===void 0||Re.ShadyCSS.nativeSha
     .dialog-content {
       padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
     }
-  `];function xe(n){let i=n.currentTarget;if(Math.abs(n.deltaY)<=Math.abs(n.deltaX)||i.scrollWidth<=i.clientWidth)return;let e=i.scrollWidth-i.clientWidth,t=Math.max(0,Math.min(e,i.scrollLeft+n.deltaY));t!==i.scrollLeft&&(n.preventDefault(),i.scrollLeft=t)}function Ct(n){if(!(n instanceof HTMLElement))return;let i=n.scrollWidth-n.clientWidth;n.toggleAttribute("data-more-start",n.scrollLeft>1),n.toggleAttribute("data-more-end",n.scrollLeft<i-1)}var we=n=>Ct(n.currentTarget),We=new WeakMap;function $e(n){if(n.pointerType!=="mouse"||n.button!==0)return;let i=n.currentTarget;i.scrollWidth<=i.clientWidth||We.set(i,{pointerId:n.pointerId,startX:n.clientX,startLeft:i.scrollLeft,moved:!1})}function ke(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId)return;let t=n.clientX-e.startX;if(!e.moved){if(Math.abs(t)<5)return;e.moved=!0,i.setPointerCapture(n.pointerId),i.setAttribute("data-dragging","")}n.preventDefault(),i.scrollLeft=e.startLeft-t}function O(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId||(We.delete(i),i.removeAttribute("data-dragging"),!e.moved))return;let t=o=>{o.stopPropagation(),o.preventDefault()};i.addEventListener("click",t,{capture:!0,once:!0}),window.setTimeout(()=>i.removeEventListener("click",t,{capture:!0}),0)}var A=["all","rooms","zone","spot","goto"];var Zi="0.1.62",Ye="dreame-card",Ht="dreame-card-editor",Fo=new Set(["primary","accent","red","pink","purple","deep-purple","indigo","blue","light-blue","cyan","teal","green","light-green","lime","yellow","amber","orange","deep-orange","brown","light-grey","grey","dark-grey","blue-grey","black","white","disabled"]),jo=n=>Fo.has(n)?`var(--${n}-color)`:n,Ko={all:"mdi:home-outline",rooms:"mdi:floor-plan",zone:"mdi:selection-drag",spot:"mdi:target",goto:"mdi:map-marker-outline"},Fi=new Set(["no_error","none","0",""]),Bo=new Set(["idle","completed","complete","off","standby","no_task","not_performed","drying_complete"]),ji=new Set(["installed","enabled","normal","ok","sufficient","available","idle"]),Ki=["sensor.clean_water_tank_status","sensor.dirty_water_tank_status","sensor.dust_bag_status","sensor.detergent_status"],Zo=5e3,Pt=[],Bi=48,Wo=700;function Yo(n,i){if(!Number.isFinite(n))return"mdi:battery-unknown";let e=Math.round(n/10)*10;return i?e>=100?"mdi:battery-charging-100":e<=0?"mdi:battery-charging-outline":`mdi:battery-charging-${e}`:e>=100?"mdi:battery":e<=0?"mdi:battery-outline":`mdi:battery-${e}`}var Se=class extends ${constructor(){super(...arguments);this.res={deviceName:"",global:new Map,rooms:new Map,all:[]};this.expanded=new Set;this._mode="all";this._selected=[];this._zones=[];this._repeats=1;this._pending=new Map;this._drafts=new Map;this._loader=new De(()=>this._requestUpdate());this.remoteFast=!1;this._remote=new Ve(e=>this._sendRemoteMove(e),400,e=>this._handleRemoteError(e));this._obstaclePop=new se(this,"obstacle-pop",240);this._historyMapStatus=new Map;this._historyMapCache=new Ue;this._onVisibility=()=>{document.visibilityState==="visible"&&this._syncMap()}}static getConfigElement(){return document.createElement(Ht)}static getStubConfig(e){let t=ci(e);return t?{device_id:t}:{}}_requestUpdate(){this.requestUpdate(),this._sheetDialog?.requestUpdate()}registerSheetDialog(e){this._sheetDialog=e}unregisterSheetDialog(e){this._sheetDialog===e&&(this._sheetDialog=void 0)}setConfig(e){if(!e)throw new Error("Invalid configuration");if(e.modes&&(!Array.isArray(e.modes)||e.modes.some(o=>!A.includes(o))))throw new Error(`modes must be a list of: ${A.join(", ")}`);let t=this._config?.device_id!==e.device_id||this._config?.entity!==e.entity;this._config={...e},this._mode=e.default_mode&&A.includes(e.default_mode)?e.default_mode:e.modes?.[0]??"all",t&&this._resetRobotState(),e.color?this.style.setProperty("--card-accent",jo(e.color)):this.style.removeProperty("--card-accent"),this._hass&&(this.res=Q(this._hass,this._config),this._syncMap()),this._requestUpdate()}set hass(e){let t=this._hass;this._hass=e,this._config&&((!t||t.entities!==e.entities||t.devices!==e.devices)&&(this.res=Q(e,this._config)),this._followFloor(),this._dropSettledPending(),this._syncMap(),(!t||this._changed(t,e))&&this._requestUpdate())}_resetRobotState(){this.isConnected&&(this._obstaclePop.close(),this._sheetDialog?.remove(),this._sheetDialog=void 0),this._remoteHalt(!1),this._sheet=void 0,this.confirmation=void 0,this.timePicker=void 0,this.expanded.clear(),this._selected=[],this._zones=[],this._point=void 0,this._floor=void 0,this._repeats=1,this._pending.clear(),this._historyMapStatus.clear(),this._drafts.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0),this._image=void 0,this._imageLoading=void 0,this._imageModel=void 0,this._extrasCache=void 0}_followFloor(){let e=Ne(this.vacuum);e!==void 0&&(this._floor!==void 0&&e!==this._floor&&this._clearSelection(),this._floor=e)}_syncMap(){let e=this._hass;if(!e||!this._config)return;let t=this.st(this.eid("camera.map_data")),o=v(t)?t.attributes.entity_picture:void 0,r=this.mapCamera?.attributes.frame_id,s=o?`${o}#${r??t?.last_updated??""}`:void 0,c=this.vacuum,a=Number(this.st(this.eid("sensor.cleaned_area"))?.state),d=!!c&&E.has(c.state)&&Number.isFinite(a)&&a>0;this._loader.update(e,o,s,d),this._usesImage()&&this._loadImage()}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this._onVisibility),this._syncMap()}get hass(){return this._hass}_changed(e,t){return e.entities!==t.entities||e.devices!==t.devices||e.locale!==t.locale||e.language!==t.language||e.themes!==t.themes?!0:this.res.all.some(o=>e.states[o]!==t.states[o])||!!this.res.vacuum&&e.states[this.res.vacuum]!==t.states[this.res.vacuum]}disconnectedCallback(){this._sheetDialog?.remove(),this._sheetDialog=void 0,super.disconnectedCallback(),document.removeEventListener("visibilitychange",this._onVisibility),this._remoteHalt(!0),this._loader.dispose(),this._imageLoading=void 0;for(let e of this._drafts.values())window.clearTimeout(e.timer);this._drafts.clear(),this._pending.clear(),this._historyMapStatus.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0)}getCardSize(){return 9}getGridOptions(){return{columns:12,min_columns:6}}t(e,t){return x(this._hass,e,t)}st(e){return e?this._hass?.states[e]:void 0}eid(e){return this.res.global.get(e)}roomEntity(e,t){return this.res.rooms.get(e)?.get(t)}get vacuum(){return this.st(this.res.vacuum)}get mapCamera(){return this.st(this.eid("camera.map"))}value(e){let t=this._drafts.get(e);if(t)return String(t.value);let o=this._pending.get(e);return o&&o.until>Date.now()?o.value:this.st(e)?.state}historyMapStatus(e){let t=Mi(e),o=this._historyMapStatus.get(t.key);if(o?.status==="valid")return"valid";if(o?.status==="loading"&&o.token===t.token)return"loading";if(o?.status==="invalid"&&o.token===t.token)return"invalid";let r=this._historyMapCache.get(t.key);if(r)return this._historyMapStatus.set(t.key,{status:r,token:t.token}),r;this._historyMapStatus.set(t.key,{status:"loading",token:t.token});let s=new Image;return s.onload=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"valid",token:t.token}),this._historyMapCache.set(t.key,"valid"),this._requestUpdate())},s.onerror=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"invalid",token:t.token}),this._historyMapCache.set(t.key,"invalid"),this._requestUpdate())},s.src=e,"loading"}label(e,t){return ee(this.st(e),this.res.deviceName,t)}fmt(e,t){try{return this._hass?.formatEntityState?.(e,t)??t??e.state}catch{return t??e.state}}setOption(e,t){this._optimistic(e,t),this._call("select","select_option",{entity_id:e,option:t})}setSwitch(e,t){this._optimistic(e,t?"on":"off"),this._call("switch",t?"turn_on":"turn_off",{entity_id:e})}stepNumber(e,t){let o=this._drafts.get(e);o&&window.clearTimeout(o.timer);let r=window.setTimeout(()=>{this._drafts.delete(e),this._optimistic(e,String(t)),this._call("number","set_value",{entity_id:e,value:t})},Wo);this._drafts.set(e,{value:t,timer:r}),this._requestUpdate()}press(e){this._call("button","press",{entity_id:e})}setTime(e,t){this._optimistic(e,t),this._call("time","set_value",{entity_id:e,time:t})}openTimePicker(e,t){let o=(this.value(e)??this.st(e)?.state??"00:00").slice(0,5),r=/^(\d{1,2}):(\d{2})$/.exec(o),s=Math.min(23,Math.max(0,Number(r?.[1]??0))),c=Math.min(59,Math.max(0,Number(r?.[2]??0)));this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.confirmation=void 0,this.timePicker={id:e,name:t,hour:s,minute:c},this._requestUpdate()}moreInfo(e){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e},bubbles:!0,composed:!0}))}confirm(e){this.renderRoot.querySelector(".confirm-dialog")?.close(),this.confirmation=e,this._requestUpdate()}_resolveConfirmation(e){let t=this.confirmation;this.confirmation=void 0,this._requestUpdate(),e&&t?.action()}_confirmationClosed(){this.confirmation=void 0,this._requestUpdate()}_timePickerSelect(e,t){let o=this.timePicker;o&&(o[e]=t,this._requestUpdate())}_resolveTimePicker(e){let t=this.timePicker;if(this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.timePicker=void 0,e&&t){let r=String(t.hour).padStart(2,"0"),s=String(t.minute).padStart(2,"0");this.setTime(t.id,`${r}:${s}:00`)}else this._requestUpdate()}_timeWheel(e,t,o,r){return l`<select
+  `];function xe(n){let i=n.currentTarget;if(Math.abs(n.deltaY)<=Math.abs(n.deltaX)||i.scrollWidth<=i.clientWidth)return;let e=i.scrollWidth-i.clientWidth,t=Math.max(0,Math.min(e,i.scrollLeft+n.deltaY));t!==i.scrollLeft&&(n.preventDefault(),i.scrollLeft=t)}function Ct(n){if(!(n instanceof HTMLElement))return;let i=n.scrollWidth-n.clientWidth;n.toggleAttribute("data-more-start",n.scrollLeft>1),n.toggleAttribute("data-more-end",n.scrollLeft<i-1)}var we=n=>Ct(n.currentTarget),We=new WeakMap;function $e(n){if(n.pointerType!=="mouse"||n.button!==0)return;let i=n.currentTarget;i.scrollWidth<=i.clientWidth||We.set(i,{pointerId:n.pointerId,startX:n.clientX,startLeft:i.scrollLeft,moved:!1})}function ke(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId)return;let t=n.clientX-e.startX;if(!e.moved){if(Math.abs(t)<5)return;e.moved=!0,i.setPointerCapture(n.pointerId),i.setAttribute("data-dragging","")}n.preventDefault(),i.scrollLeft=e.startLeft-t}function O(n){let i=n.currentTarget,e=We.get(i);if(!e||e.pointerId!==n.pointerId||(We.delete(i),i.removeAttribute("data-dragging"),!e.moved))return;let t=o=>{o.stopPropagation(),o.preventDefault()};i.addEventListener("click",t,{capture:!0,once:!0}),window.setTimeout(()=>i.removeEventListener("click",t,{capture:!0}),0)}var A=["all","rooms","zone","spot","goto"];var Zi="0.1.63",Ye="dreame-card",Ht="dreame-card-editor",Fo=new Set(["primary","accent","red","pink","purple","deep-purple","indigo","blue","light-blue","cyan","teal","green","light-green","lime","yellow","amber","orange","deep-orange","brown","light-grey","grey","dark-grey","blue-grey","black","white","disabled"]),jo=n=>Fo.has(n)?`var(--${n}-color)`:n,Ko={all:"mdi:home-outline",rooms:"mdi:floor-plan",zone:"mdi:selection-drag",spot:"mdi:target",goto:"mdi:map-marker-outline"},Fi=new Set(["no_error","none","0",""]),Bo=new Set(["idle","completed","complete","off","standby","no_task","not_performed","drying_complete"]),ji=new Set(["installed","enabled","normal","ok","sufficient","available","idle"]),Ki=["sensor.clean_water_tank_status","sensor.dirty_water_tank_status","sensor.dust_bag_status","sensor.detergent_status"],Zo=5e3,Pt=[],Bi=48,Wo=700;function Yo(n,i){if(!Number.isFinite(n))return"mdi:battery-unknown";let e=Math.round(n/10)*10;return i?e>=100?"mdi:battery-charging-100":e<=0?"mdi:battery-charging-outline":`mdi:battery-charging-${e}`:e>=100?"mdi:battery":e<=0?"mdi:battery-outline":`mdi:battery-${e}`}var Se=class extends ${constructor(){super(...arguments);this.res={deviceName:"",global:new Map,rooms:new Map,all:[]};this.expanded=new Set;this._mode="all";this._selected=[];this._zones=[];this._repeats=1;this._pending=new Map;this._drafts=new Map;this._loader=new De(()=>this._requestUpdate());this.remoteFast=!1;this._remote=new Ve(e=>this._sendRemoteMove(e),400,e=>this._handleRemoteError(e));this._obstaclePop=new se(this,"obstacle-pop",240);this._historyMapStatus=new Map;this._historyMapCache=new Ue;this._onVisibility=()=>{document.visibilityState==="visible"&&this._syncMap()}}static getConfigElement(){return document.createElement(Ht)}static getStubConfig(e){let t=ci(e);return t?{device_id:t}:{}}_requestUpdate(){this.requestUpdate(),this._sheetDialog?.requestUpdate()}registerSheetDialog(e){this._sheetDialog=e}unregisterSheetDialog(e){this._sheetDialog===e&&(this._sheetDialog=void 0)}setConfig(e){if(!e)throw new Error("Invalid configuration");if(e.modes&&(!Array.isArray(e.modes)||e.modes.some(o=>!A.includes(o))))throw new Error(`modes must be a list of: ${A.join(", ")}`);let t=this._config?.device_id!==e.device_id||this._config?.entity!==e.entity;this._config={...e},this._mode=e.default_mode&&A.includes(e.default_mode)?e.default_mode:e.modes?.[0]??"all",t&&this._resetRobotState(),e.color?this.style.setProperty("--card-accent",jo(e.color)):this.style.removeProperty("--card-accent"),this._hass&&(this.res=Q(this._hass,this._config),this._syncMap()),this._requestUpdate()}set hass(e){let t=this._hass;this._hass=e,this._config&&((!t||t.entities!==e.entities||t.devices!==e.devices)&&(this.res=Q(e,this._config)),this._followFloor(),this._dropSettledPending(),this._syncMap(),(!t||this._changed(t,e))&&this._requestUpdate())}_resetRobotState(){this.isConnected&&(this._obstaclePop.close(),this._sheetDialog?.remove(),this._sheetDialog=void 0),this._remoteHalt(!1),this._sheet=void 0,this.confirmation=void 0,this.timePicker=void 0,this.expanded.clear(),this._selected=[],this._zones=[],this._point=void 0,this._floor=void 0,this._repeats=1,this._pending.clear(),this._historyMapStatus.clear(),this._drafts.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0),this._image=void 0,this._imageLoading=void 0,this._imageModel=void 0,this._extrasCache=void 0}_followFloor(){let e=Ne(this.vacuum);e!==void 0&&(this._floor!==void 0&&e!==this._floor&&this._clearSelection(),this._floor=e)}_syncMap(){let e=this._hass;if(!e||!this._config)return;let t=this.st(this.eid("camera.map_data")),o=v(t)?t.attributes.entity_picture:void 0,r=this.mapCamera?.attributes.frame_id,s=o?`${o}#${r??t?.last_updated??""}`:void 0,c=this.vacuum,a=Number(this.st(this.eid("sensor.cleaned_area"))?.state),d=!!c&&E.has(c.state)&&Number.isFinite(a)&&a>0;this._loader.update(e,o,s,d),this._usesImage()&&this._loadImage()}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this._onVisibility),this._syncMap()}get hass(){return this._hass}_changed(e,t){return e.entities!==t.entities||e.devices!==t.devices||e.locale!==t.locale||e.language!==t.language||e.themes!==t.themes?!0:this.res.all.some(o=>e.states[o]!==t.states[o])||!!this.res.vacuum&&e.states[this.res.vacuum]!==t.states[this.res.vacuum]}disconnectedCallback(){this._sheetDialog?.remove(),this._sheetDialog=void 0,super.disconnectedCallback(),document.removeEventListener("visibilitychange",this._onVisibility),this._remoteHalt(!0),this._loader.dispose(),this._imageLoading=void 0;for(let e of this._drafts.values())window.clearTimeout(e.timer);this._drafts.clear(),this._pending.clear(),this._historyMapStatus.clear(),this._pendingExpiryTimer!==void 0&&(clearTimeout(this._pendingExpiryTimer),this._pendingExpiryTimer=void 0)}getCardSize(){return 9}getGridOptions(){return{columns:12,min_columns:6}}t(e,t){return x(this._hass,e,t)}st(e){return e?this._hass?.states[e]:void 0}eid(e){return this.res.global.get(e)}roomEntity(e,t){return this.res.rooms.get(e)?.get(t)}get vacuum(){return this.st(this.res.vacuum)}get mapCamera(){return this.st(this.eid("camera.map"))}value(e){let t=this._drafts.get(e);if(t)return String(t.value);let o=this._pending.get(e);return o&&o.until>Date.now()?o.value:this.st(e)?.state}historyMapStatus(e){let t=Mi(e),o=this._historyMapStatus.get(t.key);if(o?.status==="valid")return"valid";if(o?.status==="loading"&&o.token===t.token)return"loading";if(o?.status==="invalid"&&o.token===t.token)return"invalid";let r=this._historyMapCache.get(t.key);if(r)return this._historyMapStatus.set(t.key,{status:r,token:t.token}),r;this._historyMapStatus.set(t.key,{status:"loading",token:t.token});let s=new Image;return s.onload=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"valid",token:t.token}),this._historyMapCache.set(t.key,"valid"),this._requestUpdate())},s.onerror=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"invalid",token:t.token}),this._historyMapCache.set(t.key,"invalid"),this._requestUpdate())},s.src=e,"loading"}label(e,t){return ee(this.st(e),this.res.deviceName,t)}fmt(e,t){try{return this._hass?.formatEntityState?.(e,t)??t??e.state}catch{return t??e.state}}setOption(e,t){this._optimistic(e,t),this._call("select","select_option",{entity_id:e,option:t})}setSwitch(e,t){this._optimistic(e,t?"on":"off"),this._call("switch",t?"turn_on":"turn_off",{entity_id:e})}stepNumber(e,t){let o=this._drafts.get(e);o&&window.clearTimeout(o.timer);let r=window.setTimeout(()=>{this._drafts.delete(e),this._optimistic(e,String(t)),this._call("number","set_value",{entity_id:e,value:t})},Wo);this._drafts.set(e,{value:t,timer:r}),this._requestUpdate()}press(e){this._call("button","press",{entity_id:e})}setTime(e,t){this._optimistic(e,t),this._call("time","set_value",{entity_id:e,time:t})}openTimePicker(e,t){let o=(this.value(e)??this.st(e)?.state??"00:00").slice(0,5),r=/^(\d{1,2}):(\d{2})$/.exec(o),s=Math.min(23,Math.max(0,Number(r?.[1]??0))),c=Math.min(59,Math.max(0,Number(r?.[2]??0)));this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.confirmation=void 0,this.timePicker={id:e,name:t,hour:s,minute:c},this._requestUpdate()}moreInfo(e){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e},bubbles:!0,composed:!0}))}confirm(e){this.renderRoot.querySelector(".confirm-dialog")?.close(),this.confirmation=e,this._requestUpdate()}_resolveConfirmation(e){let t=this.confirmation;this.confirmation=void 0,this._requestUpdate(),e&&t?.action()}_confirmationClosed(){this.confirmation=void 0,this._requestUpdate()}_timePickerSelect(e,t){let o=this.timePicker;o&&(o[e]=t,this._requestUpdate())}_resolveTimePicker(e){let t=this.timePicker;if(this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.timePicker=void 0,e&&t){let r=String(t.hour).padStart(2,"0"),s=String(t.minute).padStart(2,"0");this.setTime(t.id,`${r}:${s}:00`)}else this._requestUpdate()}_timeWheel(e,t,o,r){return l`<select
       class="time-wheel-native"
       aria-label=${r}
       .value=${String(o).padStart(2,"0")}
