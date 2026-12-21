@@ -91,6 +91,14 @@ const NONE: never[] = [];
 const MAP_BOTTOM_BAND = 48;
 const DEBOUNCE_MS = 700;
 
+/** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
+function batteryIcon(level: number, charging: boolean): string {
+  if (!Number.isFinite(level)) return "mdi:battery-unknown";
+  const r = Math.round(level / 10) * 10;
+  if (charging) return r >= 100 ? "mdi:battery-charging-100" : r <= 0 ? "mdi:battery-charging-outline" : `mdi:battery-charging-${r}`;
+  return r >= 100 ? "mdi:battery" : r <= 0 ? "mdi:battery-outline" : `mdi:battery-${r}`;
+}
+
 interface Alert {
   type: "error" | "warning" | "info";
   icon: string;
