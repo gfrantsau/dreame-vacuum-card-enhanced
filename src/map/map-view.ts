@@ -834,7 +834,7 @@ export class DreameCardMap extends LitElement {
         ${m.segments.map(
           (s) => svg`
             <path class="room ${sel.has(s.id) ? "selected" : ""} ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
-            <path class="room-glow" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
+            <path class="room-glow ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
           `,
         )}
         <path class="walls" d=${m.walls}></path>
