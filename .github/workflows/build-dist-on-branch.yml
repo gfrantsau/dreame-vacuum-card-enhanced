@@ -1,4 +1,5 @@
 name: Build dist for test branch
+# Temporary CI-only bundle step for this test branch
 
 on:
   push:
