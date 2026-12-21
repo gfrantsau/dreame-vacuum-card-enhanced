@@ -202,9 +202,10 @@ export class DreameCardDialog extends LitElement {
   closeDialog(): Promise<boolean> | boolean {
     if (this._closePromise) return this._closePromise;
 
-    this._closePromise = Promise.resolve(true);
+    const promise = Promise.resolve(true);
+    this._closePromise = promise;
     this._close();
-    return this._closePromise;
+    return promise;
   }
 
   private _close = () => {
