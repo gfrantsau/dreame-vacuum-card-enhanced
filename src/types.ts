@@ -23,6 +23,7 @@ export interface EntityRegistryDisplayEntry {
   hidden?: boolean;
   name?: string | null;
   icon?: string | null;
+  unique_id?: string | null;
   display_precision?: number;
 }
 
