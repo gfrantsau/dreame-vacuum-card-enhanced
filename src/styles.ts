@@ -1041,6 +1041,17 @@ export const cardStyles = css`
     background: var(--card-accent);
     color: var(--text-primary-color, #fff);
   }
+  .text-button.danger {
+    background: var(--error-color, #db4437);
+    color: var(--text-primary-color, #fff);
+  }
+  .action-tile.confirming {
+    border-color: var(--error-color, #db4437);
+    color: var(--error-color, #db4437);
+  }
+  .action-confirm {
+    font-weight: var(--ha-font-weight-medium, 500);
+  }
   .confirm,
   .confirm-line {
     display: flex;
