@@ -159,6 +159,10 @@ export class DreameCard extends LitElement implements SheetHost {
   private _stripRoom?: string;
   /** Sheet shown at the last render, to react when the user switches to another one. */
   private _shownSheet?: SheetName;
+  /** Scroll position captured before opening an iOS in-document sheet. */
+  private _iosPendingScroll?: { x: number; y: number };
+  /** Cleans up visualViewport listeners while the iOS sheet is closed. */
+  private _iosViewportCleanup?: () => void;
   /** Scroll position captured before a native dialog is opened. */
   private _pendingDialogScroll?: { x: number; y: number };
   /** Saved page scroll state while a sheet is open. */
@@ -257,6 +261,7 @@ export class DreameCard extends LitElement implements SheetHost {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._unlockWindowScroll();
+    this._stopIOSViewportTracking();
     document.removeEventListener("visibilitychange", this._onVisibility);
     this._remoteHalt(true);
     this._loader.dispose();
@@ -703,8 +708,8 @@ export class DreameCard extends LitElement implements SheetHost {
       </div>
       ${this._sheet ? nothing : this._selectMenu()}
       ${this._sheet ? nothing : this._obstaclePanel()}
-      ${this._dialog()}
-    </ha-card>`;
+    </ha-card>
+    ${this._dialog()}`;
   }
 
   /** Tile-style header: icon tinted by state, name, status line and battery. */
@@ -1218,12 +1223,46 @@ export class DreameCard extends LitElement implements SheetHost {
     window.scrollTo(lock.x, lock.y);
   }
 
-  /** Opens a sheet (dialog), closing any pending confirmation and open menu. */
+  /** Tracks the iOS visual viewport while the fixed sheet is open. */
+  private _startIOSViewportTracking() {
+    if (this._iosViewportCleanup || !window.visualViewport) return;
+    const viewport = window.visualViewport;
+    const sync = () => this._syncIOSViewport();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    window.addEventListener("orientationchange", sync);
+    this._iosViewportCleanup = () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      window.removeEventListener("orientationchange", sync);
+      this._iosViewportCleanup = undefined;
+    };
+    sync();
+  }
+
+  /** Stops iOS visual viewport tracking when the sheet closes. */
+  private _stopIOSViewportTracking() {
+    this._iosViewportCleanup?.();
+  }
+
+  /** Keeps the iOS backdrop aligned with the actual visual viewport. */
+  private _syncIOSViewport() {
+    const viewport = window.visualViewport;
+    const backdrop = this.renderRoot.querySelector<HTMLElement>(".ios-dialog-backdrop");
+    if (!viewport || !backdrop) return;
+    backdrop.style.top = `${viewport.offsetTop}px`;
+    backdrop.style.left = `${viewport.offsetLeft}px`;
+    backdrop.style.width = `${viewport.width}px`;
+    backdrop.style.height = `${viewport.height}px`;
+  }
+
+  /** Opens a sheet, capturing the page position before the iOS fixed layer is rendered. */
   private _openSheet(name: SheetName) {
     this._options.close();
     if (name !== "remote") this._remoteHalt(true);
-    if (!this._sheet && !isIOSWebView()) {
-      this._pendingDialogScroll = { x: window.scrollX, y: window.scrollY };
+    if (!this._sheet) {
+      if (isIOSWebView()) this._iosPendingScroll = { x: window.scrollX, y: window.scrollY };
+      else this._pendingDialogScroll = { x: window.scrollX, y: window.scrollY };
     }
     this._sheet = name;
     this.confirming = undefined;
@@ -1235,24 +1274,12 @@ export class DreameCard extends LitElement implements SheetHost {
     this._options.close();
     this._remoteHalt(true);
     this._unlockWindowScroll();
+    this._stopIOSViewportTracking();
     this._pendingDialogScroll = undefined;
+    this._iosPendingScroll = undefined;
     this._sheet = undefined;
     this.confirming = undefined;
     this.requestUpdate();
-  }
-
-  /** Blocks backdrop scrolling for the iOS fixed sheet without touching the dashboard scroll position. */
-  private _onIOSModalWheel(e: WheelEvent) {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest(".dialog-content") || target?.closest(".dialog-tabs")) return;
-    e.preventDefault();
-  }
-
-  /** Blocks backdrop panning for the iOS fixed sheet without touching the dashboard scroll position. */
-  private _onIOSModalTouchMove(e: TouchEvent) {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest(".dialog-content") || target?.closest(".dialog-tabs")) return;
-    e.preventDefault();
   }
 
   /** Opens or closes the native dialog for desktop clients. iOS renders a fixed sheet directly. */
@@ -1260,7 +1287,23 @@ export class DreameCard extends LitElement implements SheetHost {
     this._scrollStripToCurrent();
     this._onSheetSwitched();
     this.renderRoot.querySelectorAll(".map-rooms").forEach(updateFade);
-    if (isIOSWebView()) return;
+    if (isIOSWebView()) {
+      if (this._sheet) {
+        this._startIOSViewportTracking();
+        this._syncIOSViewport();
+        const position = this._iosPendingScroll;
+        if (position) {
+          this._iosPendingScroll = undefined;
+          requestAnimationFrame(() => {
+            window.scrollTo(position.x, position.y);
+            requestAnimationFrame(() => window.scrollTo(position.x, position.y));
+          });
+        }
+      } else {
+        this._stopIOSViewportTracking();
+      }
+      return;
+    }
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog) {
       dialog.style.colorScheme = this._hass?.themes?.darkMode ? "dark" : "light";
@@ -1332,8 +1375,6 @@ export class DreameCard extends LitElement implements SheetHost {
 
     if (isIOSWebView()) {
       return html`<div class="ios-dialog-backdrop"
-        @wheel=${(e: WheelEvent) => this._onIOSModalWheel(e)}
-        @touchmove=${(e: TouchEvent) => this._onIOSModalTouchMove(e)}
         @click=${(e: Event) => e.target === e.currentTarget && Date.now() - this._options.closedAt > 300 && this._closeSheet()}
       >
         <div class=${name !== "remote" ? "ios-dialog tabbed" : "ios-dialog"} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
