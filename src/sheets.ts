@@ -31,6 +31,14 @@ export const SHEETS: Array<{ name: SheetName; icon: string }> = [
 ];
 
 /** What the sheets need from the card, on top of the row host. */
+export interface ScrollSnapshotItem {
+  element: Element | Document;
+  top: number;
+  left: number;
+}
+
+export type ScrollSnapshot = ScrollSnapshotItem[];
+
 export interface SheetHost extends Host {
   vacuum?: HassEntity;
   mapCamera?: HassEntity;
@@ -59,6 +67,7 @@ export interface SheetHost extends Host {
   closeSheet(): void;
   registerSheetDialog(dialog: HTMLElement & { requestUpdate(): void }): void;
   unregisterSheetDialog(dialog: HTMLElement): void;
+  restoreSheetScroll(snapshot: ScrollSnapshot): void;
 }
 
 type Group = [StringKey, string[]];

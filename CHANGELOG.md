@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.19] - 2026-12-21
+
+### Fixes
+- **Lovelace scroll position**: restore the saved dashboard position after the Home Assistant dialog has actually opened, instead of restoring it before the native dialog enters the top layer.
+- **Swipe to close**: restore downward swipe-to-close for the fullscreen modal while keeping the native Home Assistant dialog and its fullscreen viewport.
+- **Tab interaction**: exclude horizontal tab swipes from the modal close gesture.
+
+[0.1.19]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.19
+
+# Changelog
+
 ## [0.1.18] - 2026-12-21
 
 ### Fixes

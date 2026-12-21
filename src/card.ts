@@ -1164,7 +1164,7 @@ export class DreameCard extends LitElement implements SheetHost {
   // ---------------------------------------------------------------- dialog
 
   /** Opens a sheet through Home Assistant's root-level dialog manager. */
-  private _sheetScrollSnapshot(): Array<{ element: Element | Document; top: number; left: number }> {
+  private _sheetScrollSnapshot(): import("./sheets").ScrollSnapshot {
     const result: Array<{ element: Element | Document; top: number; left: number }> = [];
     let node: Node | null = this;
     while (node) {
@@ -1188,7 +1188,7 @@ export class DreameCard extends LitElement implements SheetHost {
     return result;
   }
 
-  private _restoreSheetScroll(snapshot: Array<{ element: Element | Document; top: number; left: number }>) {
+  public restoreSheetScroll(snapshot: import("./sheets").ScrollSnapshot) {
     const restore = () => {
       for (const item of snapshot) {
         if (item.element instanceof Document) {
@@ -1218,14 +1218,13 @@ export class DreameCard extends LitElement implements SheetHost {
         detail: {
           dialogTag: SHEET_DIALOG_TYPE,
           dialogImport: () => Promise.resolve(),
-          dialogParams: { host: this, name },
+          dialogParams: { host: this, name, scrollSnapshot },
           addHistory: false,
         },
         bubbles: true,
         composed: true,
       })
     );
-    this._restoreSheetScroll(scrollSnapshot);
   }
 
   public openSheet(name: SheetName) {
