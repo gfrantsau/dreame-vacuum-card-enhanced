@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { historyRunsWithMaps, type HistoryRun } from "../src/sheets";
+import { historyRunsWithMaps, type HistoryMapStatus, type HistoryRun } from "../src/sheets";
 
 const run = (key: string, timestamp: number): HistoryRun => ({ key, timestamp });
 
@@ -11,13 +11,13 @@ test("history hides runs whose maps are not valid", () => {
     run("3", 3),
   ];
   const pictures = ["/map-1", "/map-2", "/map-3"];
-  const status = new Map([
+  const status = new Map<string, HistoryMapStatus>([
     ["/map-1", "valid"],
     ["/map-2", "invalid"],
     ["/map-3", "valid"],
-  ] as const);
+  ]);
 
-  const result = historyRunsWithMaps(runs, pictures, (url) => status.get(url)!);
+  const result = historyRunsWithMaps(runs, pictures, (url) => status.get(url) ?? "invalid");
   assert.deepEqual(result.runs.map((item) => item.run.key), ["1", "3"]);
   assert.equal(result.pending, false);
 });
