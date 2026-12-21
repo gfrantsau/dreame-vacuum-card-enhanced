@@ -1148,52 +1148,63 @@ export const cardStyles = css`
   a.text-button {
     text-decoration: none;
   }
+  /* Confirmation uses the same compact surface and entrance motion as dropdown menus. */
   .confirm-dialog {
-    width: min(360px, calc(100vw - 32px));
+    width: min(320px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
     margin: auto;
-    padding: 0;
+    padding: var(--ha-space-2, 8px) 0;
     border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
     border-radius: var(--ha-border-radius-lg, 12px);
-    background: var(--card-background-color, Canvas);
+    background: var(--card-background-color, #fff);
     color: var(--primary-text-color);
-    box-shadow: var(--ha-box-shadow-l, 0 8px 32px rgba(0, 0, 0, 0.28));
+    box-shadow: var(--ha-box-shadow-m, 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16));
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
+    overflow: hidden;
+  }
+  .confirm-dialog[open] {
+    animation: menu-in var(--ha-animation-duration-fast, 150ms) ease-out;
   }
   .confirm-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.32);
-    backdrop-filter: blur(2px);
+    background: rgba(0, 0, 0, 0.24);
   }
   .confirm-dialog-content {
     display: flex;
     flex-direction: column;
-    gap: var(--ha-space-5, 20px);
-    padding: var(--ha-space-6, 24px);
+    gap: var(--ha-space-2, 8px);
   }
   .confirm-dialog-title {
-    font-size: var(--ha-font-size-m, 16px);
+    padding: 8px var(--ha-space-4, 16px);
+    font-size: var(--ha-font-size-m, 14px);
     font-weight: var(--ha-font-weight-medium, 500);
-    line-height: 24px;
+    line-height: 20px;
   }
   .confirm-dialog-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--ha-space-2, 8px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ha-space-1, 4px);
+    padding: 0 var(--ha-space-2, 8px);
   }
   .confirm-dialog-cancel,
   .confirm-dialog-confirm {
-    min-height: 40px;
-    padding: 0 16px;
-    border-radius: var(--ha-border-radius-pill, 9999px);
-    font-size: var(--ha-font-size-s, 12px);
+    min-height: 48px;
+    padding: 0 var(--ha-space-3, 12px);
+    border-radius: var(--ha-border-radius-md, 8px);
+    font-size: var(--ha-font-size-m, 14px);
+    line-height: 20px;
     font-weight: var(--ha-font-weight-medium, 500);
   }
   .confirm-dialog-cancel {
     color: var(--primary-text-color);
   }
   .confirm-dialog-confirm {
-    background: var(--error-color, #db4437);
-    color: var(--text-primary-color, #fff);
+    color: var(--error-color, #db4437);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .confirm-dialog-cancel:hover,
+    .confirm-dialog-confirm:hover {
+      background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+    }
   }
 
   /* progress bar */
