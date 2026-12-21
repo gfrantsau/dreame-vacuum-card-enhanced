@@ -185,9 +185,26 @@ function runButton(host: Host, st: HassEntity, name: string) {
   </button>`;
 }
 
-/** Time input (HH:MM), sent as HH:MM:00. */
+const TIME_OPTIONS = Array.from({ length: 24 * 60 }, (_, minute) => {
+  const hour = String(Math.floor(minute / 60)).padStart(2, "0");
+  const min = String(minute % 60).padStart(2, "0");
+  return `${hour}:${min}`;
+});
+
+/** Time input (HH:MM), sent as HH:MM:00. DND uses a select so iOS cannot clear it with Reset. */
 function timeInput(host: Host, st: HassEntity, name: string) {
   const v = (host.value(st.entity_id) ?? st.state).slice(0, 5);
+  const isDnd = /_dnd_(start|end)$/.test(st.entity_id);
+  if (isDnd) {
+    return html`<select
+      class="time"
+      aria-label=${name}
+      .value=${v}
+      @change=${(e: Event) => host.setTime(st.entity_id, `${(e.target as HTMLSelectElement).value}:00`)}
+    >
+      ${TIME_OPTIONS.map((option) => html`<option value=${option}>${option}</option>`)}
+    </select>`;
+  }
   return html`<input
     class="time"
     type="time"
