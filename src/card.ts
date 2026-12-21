@@ -718,7 +718,7 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("actions") ? nothing : this._actions()}
         ${this._hidden("menu") ? nothing : this._menu()}
       </div>
-      ${this._sheet ? nothing : this._selectMenu()}
+      ${this._selectMenu()}
       ${this._sheet ? nothing : this._obstaclePanel()}
     </ha-card>
   `;
