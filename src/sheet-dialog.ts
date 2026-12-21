@@ -30,6 +30,8 @@ export class DreameCardDialog extends LitElement {
         --ha-dialog-min-height: min(80vh, 720px);
         --ha-dialog-max-height: min(80vh, 720px);
         --ha-dialog-width-lg: 512px;
+        --vertical-align-dialog: flex-start;
+        --dialog-surface-margin-top: var(--ha-space-10, 40px);
       }
     }
 
@@ -271,6 +273,7 @@ export class DreameCardDialog extends LitElement {
         .open=${true}
         .headerTitle=${host.t(`sheet.${name}` as StringKey)}
         width="large"
+        flexcontent
         style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;--ha-bottom-sheet-surface-background:Canvas;--ha-bottom-sheet-border-radius:0;--ha-bottom-sheet-content-padding:0;"
         @opened=${this._handleDialogShown}
         @after-show=${this._handleDialogShown}

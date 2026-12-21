@@ -30,3 +30,16 @@ test("history stays pending while map availability is being checked", () => {
   assert.deepEqual(result.runs, []);
   assert.equal(result.pending, true);
 });
+
+test("history does not grow while some map checks are still pending", () => {
+  const runs = [run("1", 1), run("2", 2)];
+  const pictures = ["/map-1", "/map-2"];
+  const status = new Map<string, HistoryMapStatus>([
+    ["/map-1", "valid"],
+    ["/map-2", "loading"],
+  ]);
+
+  const result = historyRunsWithMaps(runs, pictures, (url) => status.get(url) ?? "invalid");
+  assert.deepEqual(result.runs, []);
+  assert.equal(result.pending, true);
+});
