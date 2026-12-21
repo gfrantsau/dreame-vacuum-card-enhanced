@@ -1014,6 +1014,14 @@ export const cardStyles = css`
   }
   .time-button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
+  /* Desktop time fields: keep the native time control, but remove the browser clock glyph. */
+  @media (hover: hover) and (pointer: fine) {
+    .time::-webkit-calendar-picker-indicator {
+      display: none;
+      -webkit-appearance: none;
+    }
+  }
+
   .time-picker-dialog {
     width: min(360px, calc(100vw - 24px));
     max-width: calc(100vw - 24px);
