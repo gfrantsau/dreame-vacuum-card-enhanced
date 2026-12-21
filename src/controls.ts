@@ -40,7 +40,6 @@ export interface Host {
   confirm(id: string | undefined): void;
 }
 
-export { HAS_POPOVER } from "./popover";
 
 export interface RowOptions {
   roomName?: string;
@@ -110,7 +109,7 @@ export function anyRow(host: Host, keys: string[]): boolean {
   });
 }
 
-/** Pill showing the current option; opens Home Assistant style option menu (native picker without Popover API). */
+/** Pill showing the current option through the native select control used across the card. */
 export function selectPill(host: Host, st: HassEntity, name: string, cls = "pill") {
   const current = host.value(st.entity_id) ?? st.state;
   const options: string[] = st.attributes.options ?? [];
