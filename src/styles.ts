@@ -273,16 +273,20 @@ export const cardStyles = css`
   /* ---------------------------------------------------------- map */
   .map-wrap {
     position: relative;
-    border-radius: var(--ha-border-radius-lg, 12px);
+    border-radius: 16px;
     overflow: hidden;
+    background: linear-gradient(160deg, #0b1020 0%, #121a2c 60%, #0d1424 100%);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--card-accent) 16%, transparent) inset,
+      0 10px 30px -18px rgba(0,0,0,0.9);
   }
   .map-wrap::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--disabled-color, #bdbdbd);
-    opacity: 0.12;
     pointer-events: none;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 1.4px) 0 0 / 18px 18px;
   }
   dreame-card-map {
     width: 100%;
@@ -293,13 +297,16 @@ export const cardStyles = css`
     left: var(--ha-space-2, 8px);
     bottom: var(--ha-space-2, 8px);
     max-width: calc(100% - 16px);
-    padding: 4px 10px;
+    padding: 5px 11px;
     box-sizing: border-box;
-    border-radius: var(--ha-border-radius-pill, 9999px);
-    background: var(--card-background-color, #fff);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    border-radius: 20px;
+    background: rgba(10,15,26,0.74);
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     font-size: var(--ha-font-size-s, 12px);
-    color: var(--secondary-text-color);
+    color: #c6d3ea;
     pointer-events: none;
     white-space: nowrap;
     overflow: hidden;
@@ -382,14 +389,21 @@ export const cardStyles = css`
   .map-tools .chip,
   .map-rooms .chip {
     flex: none;
-    border-color: transparent;
-    background: var(--card-background-color, #fff);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    border-color: rgba(255,255,255,0.10);
+    background: rgba(10,15,26,0.72);
+    color: #dce6f7;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.20);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
   .map-rooms .chip[aria-pressed="true"],
   .map-rooms .chip[aria-current="true"] {
-    background: var(--card-accent);
-    color: var(--text-primary-color, #fff);
+    background: color-mix(in srgb, var(--card-accent) 88%, #0a0f1a);
+    border-color: color-mix(in srgb, var(--card-accent) 48%, transparent);
+    color: #fff;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--card-accent) 30%, transparent) inset,
+      0 6px 16px rgba(0,0,0,0.24);
   }
   .map-rooms .chip[aria-pressed="true"]::before,
   .map-rooms .chip[aria-current="true"]::before {
@@ -422,10 +436,13 @@ export const cardStyles = css`
     padding: 0 10px 0 8px;
     box-sizing: border-box;
     border-radius: var(--ha-badge-border-radius, 16px);
-    background: var(--card-background-color, #fff);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    background: rgba(10,15,26,0.72);
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.20);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     font-size: var(--ha-font-size-s, 12px);
-    color: var(--secondary-text-color);
+    color: #c6d3ea;
     white-space: nowrap;
     --mdc-icon-size: 18px;
   }
