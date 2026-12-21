@@ -332,22 +332,6 @@ export const cardStyles = css`
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
   }
-  .map-rooms::before {
-    content: "";
-    position: absolute;
-    left: -8px;
-    right: -8px;
-    bottom: -8px;
-    height: 72px;
-    pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      rgba(7, 11, 18, 0) 0%,
-      rgba(7, 11, 18, 0.34) 28%,
-      rgba(7, 11, 18, 0.78) 68%,
-      rgba(7, 11, 18, 0.92) 100%
-    );
-  }
   .map-rooms > * {
     position: relative;
     z-index: 1;
