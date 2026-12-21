@@ -450,6 +450,10 @@ export class DreameCard extends LitElement implements SheetHost {
     return !!navigator.clipboard?.writeText;
   }
 
+  get preferNativeSelects(): boolean {
+    return this._sheet !== undefined;
+  }
+
   /** Debug info for a bug report: versions, robot, entities, map (see debug.ts). */
   private _debugInfo() {
     return buildDebugInfo(
