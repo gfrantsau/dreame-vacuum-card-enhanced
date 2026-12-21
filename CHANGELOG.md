@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.21] - 2026-12-21
+
+### Fixes
+- **Desktop modal size**: keep the desktop dialog at a fixed height independent of sheet content, while preserving the existing large width.
+- **Mobile behavior**: leave the adaptive iPhone bottom-sheet sizing and animation unchanged.
+
+[0.1.21]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.21
+
+# Changelog
+
 ## [0.1.20] - 2026-12-21
 
 ### Fixes
