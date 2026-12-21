@@ -48,7 +48,13 @@ export class DreameCardDialog extends LitElement {
       gap: var(--ha-space-1, 4px);
       padding: var(--ha-space-1, 4px) var(--ha-space-4, 16px) var(--ha-space-3, 12px);
       overflow-x: auto;
+      overflow-y: hidden;
       scrollbar-width: none;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--ha-space-4, 16px);
       border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
       background: Canvas;
       touch-action: pan-x;
@@ -60,6 +66,8 @@ export class DreameCardDialog extends LitElement {
 
     .dialog-tabs .chip {
       flex: none;
+      min-height: 44px;
+      scroll-snap-align: center;
     }
 
     .dialog-content {
@@ -85,6 +93,18 @@ export class DreameCardDialog extends LitElement {
   private _closePromise?: Promise<boolean>;
   private _closeResolve?: (value: boolean) => void;
   private _closedFired = false;
+
+  private _scrollSelectedTab() {
+    const active = this.renderRoot.querySelector<HTMLElement>(
+      ".dialog-tabs .chip[aria-selected="true"]"
+    );
+    active?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }
+
   protected updated(changedProperties: PropertyValues<this>) {
     super.updated(changedProperties);
     if (!changedProperties.has("params")) return;
@@ -97,6 +117,7 @@ export class DreameCardDialog extends LitElement {
     this._registeredHost = nextHost;
     this._registeredHost?.registerSheetDialog(this);
 
+    requestAnimationFrame(() => this._scrollSelectedTab());
   }
 
   disconnectedCallback() {
