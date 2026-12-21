@@ -58,10 +58,9 @@ export function onKey(fn: () => void) {
   };
 }
 
-/** Icon and name of a row; both open more-info. */
+/** Icon and name of a sheet row; they are informational and do not open more-info. */
 function head(host: Host, st: HassEntity, name: string) {
-  const open = () => host.moreInfo(st.entity_id);
-  return html`<div class="row-head" role="button" tabindex="0" @click=${open} @keydown=${onKey(open)} aria-label=${`${name}: ${host.t("common.more_info")}`}>
+  return html`<div class="row-head">
     <ha-state-icon class="row-icon" .hass=${host.hass} .stateObj=${st}></ha-state-icon>
     <span class="row-name">${name}</span>
   </div>`;
@@ -81,7 +80,7 @@ export function row(host: Host, id: string | undefined, opts: RowOptions = {}): 
     case "number":
       return hasValue(st) ? html`<div class="row">${head(host, st, name)}${numberInput(host, st, name)}</div>` : nothing;
     case "button":
-      return st.state !== "unavailable" ? html`<div class="row">${head(host, st, name)}${runButton(host, st, name, !!opts.confirm)}</div>` : nothing;
+      return st.state !== "unavailable" ? html`<div class="row">${head(host, st, name)}${runButton(host, st, name)}</div>` : nothing;
     case "time":
       return hasValue(st) ? html`<div class="row">${head(host, st, name)}${timeInput(host, st, name)}</div>` : nothing;
     case "sensor":
@@ -173,15 +172,15 @@ export function numberInput(host: Host, st: HassEntity, name: string) {
   </div>`;
 }
 
-/** Run button; with `confirm`, a first tap asks and a second one presses. */
-function runButton(host: Host, st: HassEntity, name: string, confirm: boolean) {
-  if (confirm && host.confirming === st.entity_id) {
+/** Run button; a first tap asks and a second tap executes the entity button. */
+function runButton(host: Host, st: HassEntity, name: string) {
+  if (host.confirming === st.entity_id) {
     return html`<div class="confirm">
       <button class="text-button" @click=${() => host.confirm(undefined)}>${host.t("common.cancel")}</button>
-      <button class="text-button strong" @click=${() => { host.confirm(undefined); host.press(st.entity_id); }}>${host.t("common.confirm")}</button>
+      <button class="text-button danger" @click=${() => { host.confirm(undefined); host.press(st.entity_id); }}>Sure?</button>
     </div>`;
   }
-  return html`<button class="text-button" aria-label=${name} @click=${() => (confirm ? host.confirm(st.entity_id) : host.press(st.entity_id))}>
+  return html`<button class="text-button" aria-label=${name} @click=${() => host.confirm(st.entity_id)}>
     <ha-icon icon="mdi:play"></ha-icon>
   </button>`;
 }
