@@ -846,6 +846,7 @@ export class DreameCardMap extends LitElement {
   protected updated(changed: PropertyValues) {
     this.setAttribute("mode", this.mode);
     this.toggleAttribute("interactive", this.mode === "zone" || this.mode === "spot" || this.mode === "goto" || this.zoomed);
+    if (this._raster && (changed.has("mode") || changed.has("selected") || changed.has("rooms"))) this._raster.composite = undefined;
     if (this.model?.kind === "image") {
       void this._ensureRaster();
       if (this._raster) this._composeRaster();
