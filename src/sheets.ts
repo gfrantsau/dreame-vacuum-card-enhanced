@@ -57,12 +57,6 @@ export interface SheetHost extends Host {
   remoteStop(): void;
   setRemoteFast(fast: boolean): void;
   dock(): void;
-  /** About: card version, debug info for bug reports, issue form. */
-  version: string;
-  issueUrl: string;
-  canCopy: boolean;
-  downloadDebug(): void;
-  copyDebug(): void;
   openSheet(name: SheetName): void;
   closeSheet(): void;
   registerSheetDialog(dialog: HTMLElement & { requestUpdate(): void }): void;
@@ -423,36 +417,7 @@ export function settingsSheet(host: SheetHost) {
       : nothing}
     ${extraSensors.length
       ? html`<section class="group"><h3 class="group-title">${host.t("group.diagnostics")}</h3><div class="group-rows">${extraSensors.map((id) => row(host, id))}</div></section>`
-      : nothing}
-    ${aboutGroup(host)}
-  `;
-}
-
-/** About: the card's version, the debug info to attach to a bug report, and the report form. */
-function aboutGroup(host: SheetHost) {
-  return html`<section class="group">
-    <h3 class="group-title">${host.t("group.about")}</h3>
-    <div class="group-rows">
-      <div class="row">
-        <div class="row-head"><ha-icon class="row-icon" icon="mdi:information-outline"></ha-icon><span class="row-name">${host.t("about.version")}</span></div>
-        <span class="row-value">${host.version}</span>
-      </div>
-      <div class="row">
-        <div class="row-head"><ha-icon class="row-icon" icon="mdi:bug-outline"></ha-icon><span class="row-name">${host.t("about.debug")}</span></div>
-        <div class="confirm">
-          ${host.canCopy
-            ? html`<button class="text-button" @click=${() => host.copyDebug()}><ha-icon icon="mdi:content-copy"></ha-icon>${host.t("about.copy")}</button>`
-            : nothing}
-          <button class="text-button strong" @click=${() => host.downloadDebug()}><ha-icon icon="mdi:download"></ha-icon>${host.t("about.download")}</button>
-        </div>
-      </div>
-      <div class="row">
-        <div class="row-head"><ha-icon class="row-icon" icon="mdi:github"></ha-icon><span class="row-name">${host.t("about.report")}</span></div>
-        <a class="text-button" href=${host.issueUrl} target="_blank" rel="noopener noreferrer" aria-label=${host.t("about.report")}><ha-icon icon="mdi:open-in-new"></ha-icon></a>
-      </div>
-    </div>
-    <p class="note">${host.t("about.debug_note")}</p>
-  </section>`;
+      : nothing}  `;
 }
 
 /** Weekday names of a schedule's "0111110" mask (Sunday first, as the integration sends it). */

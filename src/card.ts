@@ -27,7 +27,6 @@ import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
 import { numberInput, onKey, selectPill } from "./controls";
 import { HAS_POPOVER, Popover } from "./popover";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
-import { buildDebugInfo, downloadJson } from "./debug";
 import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, updateFade, wheelToHorizontal } from "./scroll";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
 import {
@@ -51,7 +50,6 @@ export const VERSION = typeof __VERSION__ !== "undefined" ? __VERSION__ : "dev";
 export const CARD_TYPE = "dreame-card";
 export const EDITOR_TYPE = "dreame-card-editor";
 /** Where users report problems, with the bug report form preselected. */
-export const ISSUE_URL = "https://github.com/fabioscarparo/dreame-vacuum-card/issues/new?template=bug_report.yml";
 
 const HA_COLORS = new Set([
   "primary", "accent", "red", "pink", "purple", "deep-purple", "indigo", "blue", "light-blue", "cyan", "teal", "green",
@@ -432,60 +430,6 @@ export class DreameCard extends LitElement implements SheetHost {
       await this._hass?.callService(DOMAIN, "vacuum_remote_control_move_step", { entity_id: this.res.vacuum, ...move });
     } catch (err: any) {
       this._remoteHalt(false);
-      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this.t("error.service", { msg: err?.message ?? String(err) }) }, bubbles: true, composed: true }));
-    }
-  }
-
-  /** The card's version, for the About group. */
-  get version(): string {
-    return VERSION;
-  }
-
-  get issueUrl(): string {
-    return ISSUE_URL;
-  }
-
-  /** The clipboard is only there in a secure context (https or localhost). */
-  get canCopy(): boolean {
-    return !!navigator.clipboard?.writeText;
-  }
-
-  get preferNativeSelects(): boolean {
-    return this._sheet !== undefined;
-  }
-
-  /** Debug info for a bug report: versions, robot, entities, map (see debug.ts). */
-  private _debugInfo() {
-    return buildDebugInfo(
-      this._hass!,
-      this._config!,
-      this.res,
-      VERSION,
-      {
-        mapData: this.eid("camera.map_data"),
-        mapCamera: this.eid("camera.map"),
-        loaded: !!this._loader.map,
-        loading: this._loader.loading,
-        error: this._loader.error,
-        model: this._model(),
-        usesImage: this._usesImage(),
-      },
-      this.getBoundingClientRect().width,
-    );
-  }
-
-  /** Saves the debug info as dreame-vacuum-card-debug-<date>.json. */
-  downloadDebug() {
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-    downloadJson(this._debugInfo(), `dreame-vacuum-card-debug-${stamp}.json`);
-  }
-
-  /** Copies the debug info, for apps where downloads don't work; a toast confirms. */
-  async copyDebug() {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(this._debugInfo(), null, 2));
-      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this.t("about.copied") }, bubbles: true, composed: true }));
-    } catch (err: any) {
       this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this.t("error.service", { msg: err?.message ?? String(err) }) }, bubbles: true, composed: true }));
     }
   }
