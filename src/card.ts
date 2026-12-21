@@ -449,11 +449,14 @@ export class DreameCard extends LitElement implements SheetHost {
 
   private _resolveConfirmation(confirmed: boolean) {
     const request = this.confirmation;
-    const dialog = this.renderRoot.querySelector<HTMLDialogElement>(".confirm-dialog");
-    dialog?.close();
     this.confirmation = undefined;
     this._requestUpdate();
     if (confirmed) request?.action();
+  }
+
+  private _confirmationClosed() {
+    this.confirmation = undefined;
+    this._requestUpdate();
   }
 
   private _timePickerSelect(unit: "hour" | "minute", value: number) {
@@ -771,28 +774,36 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("menu") ? nothing : this._menu()}
       </div>
       ${this._sheet ? nothing : this._obstaclePanel()}
-      ${this.confirmation
-        ? html`<dialog
-            class="confirm-dialog"
-            aria-label=${this.confirmation.label}
-            @cancel=${(e: Event) => {
-              e.preventDefault();
-              this._resolveConfirmation(false);
-            }}
-          >
-            <div class="confirm-dialog-content">
-              <strong class="confirm-dialog-title">${this.confirmation.label}</strong>
-              <div class="confirm-dialog-actions">
-                <button type="button" class="confirm-dialog-cancel" @click=${() => this._resolveConfirmation(false)}>
-                  ${this.t("common.cancel")}
-                </button>
-                <button type="button" class="confirm-dialog-confirm" @click=${() => this._resolveConfirmation(true)}>
-                  ${this.t("common.confirm")}
-                </button>
+      <ha-adaptive-dialog
+        .open=${!!this.confirmation}
+        .width=${"small"}
+        .accessibleLabel=${this.confirmation?.label ?? ""}
+        @closed=${() => this._confirmationClosed()}
+        style="--dialog-content-padding:0;--ha-dialog-width-md:360px;--ha-bottom-sheet-content-padding:0;"
+      >
+        ${this.confirmation
+          ? html`
+              <div class="confirm-content">
+                <div class="confirm-title">${this.confirmation.label}</div>
+                <div class="confirm-actions">
+                  <ha-button
+                    appearance="plain"
+                    @click=${() => this._resolveConfirmation(false)}
+                  >
+                    ${this.t("common.cancel")}
+                  </ha-button>
+                  <ha-button
+                    appearance="plain"
+                    variant="danger"
+                    @click=${() => this._resolveConfirmation(true)}
+                  >
+                    ${this.t("common.confirm")}
+                  </ha-button>
+                </div>
               </div>
-            </div>
-          </dialog>`
-        : nothing}
+            `
+          : nothing}
+      </ha-adaptive-dialog>
       ${this.timePicker
         ? html`<dialog
             class="time-picker-dialog"
@@ -835,11 +846,6 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   protected updated() {
-    const confirmDialog = this.renderRoot.querySelector<HTMLDialogElement>(".confirm-dialog");
-    if (this.confirmation && confirmDialog && !confirmDialog.open) {
-      confirmDialog.showModal();
-    }
-
     const timeDialog = this.renderRoot.querySelector<HTMLDialogElement>(".time-picker-dialog");
     if (this.timePicker && timeDialog && !timeDialog.open) {
       timeDialog.showModal();
