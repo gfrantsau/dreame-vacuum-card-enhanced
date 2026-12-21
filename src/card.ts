@@ -1164,7 +1164,49 @@ export class DreameCard extends LitElement implements SheetHost {
   // ---------------------------------------------------------------- dialog
 
   /** Opens a sheet through Home Assistant's root-level dialog manager. */
+  private _sheetScrollSnapshot(): Array<{ element: Element | Document; top: number; left: number }> {
+    const result: Array<{ element: Element | Document; top: number; left: number }> = [];
+    let node: Node | null = this;
+    while (node) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight) {
+        const style = window.getComputedStyle(node);
+        if (style.overflowY === "auto" || style.overflowY === "scroll" || node.scrollTop !== 0) {
+          result.push({ element: node, top: node.scrollTop, left: node.scrollLeft });
+        }
+      }
+      if (node.parentNode) {
+        node = node.parentNode;
+      } else {
+        const root = node.getRootNode();
+        node = root instanceof ShadowRoot ? root.host : null;
+      }
+    }
+    const scrollingElement = document.scrollingElement;
+    if (scrollingElement) {
+      result.push({ element: scrollingElement, top: scrollingElement.scrollTop, left: scrollingElement.scrollLeft });
+    }
+    return result;
+  }
+
+  private _restoreSheetScroll(snapshot: Array<{ element: Element | Document; top: number; left: number }>) {
+    const restore = () => {
+      for (const item of snapshot) {
+        if (item.element instanceof Document) {
+          window.scrollTo(item.left, item.top);
+        } else {
+          item.element.scrollTop = item.top;
+          item.element.scrollLeft = item.left;
+        }
+      }
+    };
+    requestAnimationFrame(() => {
+      restore();
+      requestAnimationFrame(restore);
+    });
+  }
+
   private _openSheet(name: SheetName) {
+    const scrollSnapshot = this._sheetScrollSnapshot();
     this._options.close();
     if (name !== "remote") this._remoteHalt(true);
     this._sheet = name;
@@ -1183,6 +1225,7 @@ export class DreameCard extends LitElement implements SheetHost {
         composed: true,
       })
     );
+    this._restoreSheetScroll(scrollSnapshot);
   }
 
   public openSheet(name: SheetName) {

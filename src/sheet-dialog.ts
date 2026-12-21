@@ -110,7 +110,7 @@ export class DreameCardDialog extends LitElement {
     if (this._closePromise) return this._closePromise;
 
     const dialog = this.renderRoot.querySelector<HTMLElement & { open: boolean }>(
-      "ha-adaptive-dialog"
+      "ha-dialog"
     );
     if (!dialog) return true;
 
@@ -165,11 +165,11 @@ export class DreameCardDialog extends LitElement {
 
     const { host, name } = params;
     return html`
-      <ha-adaptive-dialog
+      <ha-dialog
         .open=${true}
         .headerTitle=${host.t(`sheet.${name}` as StringKey)}
-        width="large"
-        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;"
+        width="full"
+        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;--ha-dialog-width-full:100vw;--ha-dialog-min-height:100dvh;--ha-dialog-max-height:100dvh;--ha-dialog-border-radius:0;"
         @closed=${this._handleClosed}
       >
         ${name === "remote"
@@ -189,7 +189,7 @@ export class DreameCardDialog extends LitElement {
               )}
             </div>`}
         <div class="dialog-content">${this._content(host, name)}</div>
-      </ha-adaptive-dialog>
+      </ha-dialog>
     `;
   }
 }
