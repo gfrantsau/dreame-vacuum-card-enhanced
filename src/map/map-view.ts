@@ -666,21 +666,22 @@ export class DreameCardMap extends LitElement {
       transform: translate(-50%, -50%);
       display: flex;
       align-items: center;
-      gap: 4px;
-      max-width: 140px;
-      padding: 2px 8px 2px 4px;
+      gap: 5px;
+      max-width: 180px;
+      padding: 0;
       box-sizing: border-box;
-      border-radius: var(--ha-border-radius-pill, 9999px);
-      background: rgba(10, 15, 26, 0.72);
-      border: 1px solid rgba(255,255,255,0.10);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      font-size: var(--ha-font-size-xs, 10px);
-      font-weight: var(--ha-font-weight-medium, 500);
-      line-height: 16px;
-      color: #eaf1ff;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+      color: #e8eef8;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.72), 0 0 10px rgba(7, 14, 28, 0.65);
       white-space: nowrap;
+      pointer-events: none;
       --mdc-icon-size: 14px;
     }
     .label.icon-only {
