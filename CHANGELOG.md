@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.14] - 2026-12-21
+
+### Fixes
+- **Modal architecture**: replace the card's custom HTML dialog and iOS-specific scroll/touch hacks with Home Assistant's native `ha-adaptive-dialog`, letting HA own the modal layer, focus, scroll locking, and mobile bottom-sheet behavior.
+- **Glass theme compatibility**: keep the dialog surface opaque through HA's supported dialog surface variable instead of styling a custom fixed overlay.
+- **iPhone interaction**: remove JavaScript touch interception and manual viewport/scroll compensation that could cause missed taps and page jumps in the Companion App.
+
+[0.1.14]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.14
+
 ## [0.1.13] - 2026-12-21
 
 ### Fixes

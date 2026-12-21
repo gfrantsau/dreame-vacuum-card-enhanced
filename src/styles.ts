@@ -748,160 +748,25 @@ export const cardStyles = css`
   }
 
   /* ---------------------------------------------------------- dialog */
-  dialog,
-  .ios-dialog {
-    width: min(580px, 95vw);
-    max-height: min(85vh, 760px);
-    padding: 0;
-    border: none;
-    overflow: hidden;
-    border-radius: var(--ha-dialog-border-radius, var(--ha-border-radius-3xl, 24px));
-    /* Keep sheets readable even when the host theme uses a transparent/glass card surface. */
-    background: Canvas;
-    color-scheme: light dark;
-    color: var(--primary-text-color);
-    box-shadow: var(--ha-box-shadow-l, 0 16px 32px -6px rgba(0, 0, 0, 0.2));
-    font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
-    -webkit-font-smoothing: antialiased;
-    overscroll-behavior: contain;
-  }
-  /* Sheets with tabs keep one height, so switching tab doesn't make the dialog jump */
-  dialog.tabbed,
-  .ios-dialog.tabbed {
-    height: min(80vh, 720px);
-  }
-  dialog[open] {
-    display: flex;
-    flex-direction: column;
-    animation: dialog-in var(--ha-animation-duration-normal, 250ms) ease-out;
-  }
-  dialog::backdrop {
-    background: rgba(0, 0, 0, 0.48);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-  }
-  @keyframes dialog-in {
-    from {
-      opacity: 0;
-      transform: scale(0.96);
-    }
-  }
-
-  /* iOS/WKWebView sheet: stay in the document, cover the viewport, and never move the page scroll position. */
-  .ios-dialog-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    padding: var(--ha-space-4, 16px);
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: rgba(0, 0, 0, 0.48);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .ios-dialog {
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    margin: 0;
-    border: none;
-    padding: 0;
-    background: Canvas;
-    color: var(--primary-text-color);
-    color-scheme: light dark;
-    border-radius: var(--ha-dialog-border-radius, var(--ha-border-radius-3xl, 24px));
-    box-shadow: var(--ha-box-shadow-l, 0 16px 32px -6px rgba(0, 0, 0, 0.2));
-    overflow: hidden;
-    overscroll-behavior: contain;
-    animation: dialog-in var(--ha-animation-duration-normal, 250ms) ease-out;
-    font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
-    -webkit-font-smoothing: antialiased;
-  }
-  .dialog-header,
   .dialog-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
     flex: none;
-  }
-  .dialog-header {
-    display: flex;
-    align-items: center;
-    gap: var(--ha-space-2, 8px);
-    padding: var(--ha-space-4, 16px) var(--ha-space-4, 16px) var(--ha-space-2, 8px) var(--ha-space-6, 24px);
-  }
-  /* The 40 px close button doesn't add height to the header: the title alone sets it,
-     so the space under the title is the header's own padding */
-  .dialog-header .icon-button {
-    margin-block: -6px;
-  }
-  .dialog-title {
-    flex: 1;
-    margin: 0;
-    font-size: var(--ha-font-size-2xl, 24px);
-    line-height: 1.2;
-    font-weight: var(--ha-font-weight-normal, 400);
-  }
-  .icon-button {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--secondary-text-color);
-    --mdc-icon-size: 24px;
-  }
-  .icon-button:hover {
-    background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
-  }
-  .dialog-content {
-    flex: 1;
-    overflow: auto;
-    padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    -webkit-overflow-scrolling: touch;
-  }
-  .dialog-tabs {
-    position: relative;
-    display: flex;
     gap: var(--ha-space-1, 4px);
-    /* With the header's 8 px, 12 px above the chips and 12 px below, down to the divider */
     padding: var(--ha-space-1, 4px) var(--ha-space-4, 16px) var(--ha-space-3, 12px);
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    background: Canvas;
     touch-action: pan-x;
   }
   .dialog-tabs .chip {
     flex: none;
   }
-  @media (max-width: 870px), (max-height: 500px) {
-    dialog,
-    .ios-dialog {
-      width: 100vw;
-      max-width: 100vw;
-      margin: auto 0 0;
-      max-height: 90vh;
-      border-radius: var(--ha-border-radius-2xl, 20px) var(--ha-border-radius-2xl, 20px) 0 0;
-      padding-bottom: var(--safe-area-inset-bottom, 0px);
-    }
-    /* Bottom sheet: dvh follows the visible height when the browser bars come and go */
-    dialog.tabbed,
-    .ios-dialog.tabbed {
-      height: 85vh;
-      height: 85dvh;
-    }
-    @keyframes dialog-in {
-      from {
-        transform: translateY(40px);
-        opacity: 0;
-      }
-    }
+  .dialog-content {
+    padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
   }
 
   /* ---------------------------------------------------------- sheet content */
