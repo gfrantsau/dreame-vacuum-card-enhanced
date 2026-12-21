@@ -27,6 +27,7 @@ import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
 import { numberInput, onKey, selectPill } from "./controls";
 import { HAS_POPOVER, Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
+import { historyMapKey } from "./history-cache";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
 import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, wheelToHorizontal } from "./scroll";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
@@ -131,7 +132,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Photo and details of the obstacle tapped on the map. */
   private _obstaclePop = new Popover(this, "obstacle-pop", 240);
   private _extrasCache?: { key?: HassEntity; furniture: Furniture[]; carpets: number[][]; obstacles: Obstacle[] };
-  private _historyMapStatus = new Map<string, HistoryMapStatus>();
+  private _historyMapStatus = new Map<string, { status: HistoryMapStatus; token?: string }>();
   private _requestUpdate() {
     this.requestUpdate();
     this._sheetDialog?.requestUpdate();
@@ -332,17 +333,25 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   historyMapStatus(url: string): HistoryMapStatus {
-    const current = this._historyMapStatus.get(url);
-    if (current === "valid" || current === "invalid" || current === "loading") return current;
+    const parsed = historyMapKey(url);
+    const cached = this._historyMapStatus.get(parsed.key);
 
-    this._historyMapStatus.set(url, "loading");
+    if (cached?.status === "valid") return "valid";
+    if (cached?.status === "loading" && cached.token === parsed.token) return "loading";
+    if (cached?.status === "invalid" && cached.token === parsed.token) return "invalid";
+
+    this._historyMapStatus.set(parsed.key, { status: "loading", token: parsed.token });
     const image = new Image();
     image.onload = () => {
-      this._historyMapStatus.set(url, "valid");
+      const current = this._historyMapStatus.get(parsed.key);
+      if (current?.token !== parsed.token) return;
+      this._historyMapStatus.set(parsed.key, { status: "valid", token: parsed.token });
       this._requestUpdate();
     };
     image.onerror = () => {
-      this._historyMapStatus.set(url, "invalid");
+      const current = this._historyMapStatus.get(parsed.key);
+      if (current?.token !== parsed.token) return;
+      this._historyMapStatus.set(parsed.key, { status: "invalid", token: parsed.token });
       this._requestUpdate();
     };
     image.src = url;
