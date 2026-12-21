@@ -429,15 +429,21 @@ function weekdays(host: Host, mask: string): string {
 }
 
 /** Totals, recent cleanings with their maps, and obstacle photos. */
+export type HistoryRun = Record<string, any> & { key: string };
+
+export function historyRunsWithMaps(runs: HistoryRun[], pictures: Record<string, string>): HistoryRun[] {
+  return runs.filter((run) => typeof pictures[run.key] === "string" && pictures[run.key].length > 0);
+}
+
 export function historySheet(host: SheetHost) {
   const hist = host.st(host.eid("sensor.cleaning_history"));
   const runs = hist
     ? Object.entries(hist.attributes)
         .filter(([, v]) => v && typeof v === "object" && "timestamp" in (v as object))
-        .map(([key, v]) => ({ key, ...(v as Record<string, any>) }) as Record<string, any> & { key: string })
+        .map(([key, v]) => ({ key, ...(v as Record<string, any>) }) as HistoryRun)
     : [];
   const pictures = (host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>;
-  const runsWithMaps = runs.filter((run) => typeof pictures[run.key] === "string" && pictures[run.key].length > 0);
+  const runsWithMaps = historyRunsWithMaps(runs, pictures);
   const obstacles = Object.entries((host.mapCamera?.attributes.obstacles ?? {}) as Record<string, any>);
   const obstaclePics = Object.entries((host.mapCamera?.attributes.obstacle_picture ?? {}) as Record<string, string>);
   const picFor = (id: string) => obstaclePics.find(([label]) => label.split(":")[0] === id)?.[1];
