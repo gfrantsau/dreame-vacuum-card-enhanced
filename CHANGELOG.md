@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.18] - 2026-12-21
+
+### Fixes
+- **Fullscreen modal**: use Home Assistant's native dialog with a forced 100vw x 100dvh surface on desktop and iPhone, independent of content height.
+- **Lovelace scroll stability**: snapshot the dashboard's scroll containers before opening the modal and restore their positions after the native dialog enters the top layer.
+- **Native interaction**: keep Home Assistant's own modal, focus and touch behavior instead of maintaining a custom overlay implementation.
+
+[0.1.18]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.18
+
+# Changelog
+
 ## [0.1.17] - 2026-12-21
 
 ### Fixes
