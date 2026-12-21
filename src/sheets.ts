@@ -200,21 +200,12 @@ export function cleaningSheet(host: SheetHost) {
       ? html`<section class="group">
           <h3 class="group-title">${host.t("group.shortcuts")}</h3>
           <div class="chips">
-            ${shortcuts.map((s) => {
-              const confirmId = `shortcut:${s.id}`;
-              const confirming = host.confirming === confirmId;
-              return confirming
-                ? html`<div class="shortcut-confirm">
-                    <span class="shortcut-confirm-name">${s.name}</span>
-                    <div class="confirm">
-                      <button class="text-button" @click=${() => host.confirm(undefined)}>${host.t("common.cancel")}</button>
-                      <button class="text-button danger" @click=${() => { host.confirm(undefined); host.startShortcut(s.id); }}>Sure?</button>
-                    </div>
-                  </div>`
-                : html`<button class="chip ${s.running ? "active" : ""}" @click=${() => host.confirm(confirmId)}>
-                    <ha-icon icon="mdi:play-circle-outline"></ha-icon><span>${s.name}</span>
-                  </button>`;
-            })}
+            ${shortcuts.map((s) => html`<button class="chip ${s.running ? "active" : ""}" @click=${() => host.confirm({
+              label: s.name,
+              action: () => host.startShortcut(s.id),
+            })}>
+              <ha-icon icon="mdi:play-circle-outline"></ha-icon><span>${s.name}</span>
+            </button>`)}
           </div>
         </section>`
       : nothing}
@@ -275,19 +266,13 @@ export function stationSheet(host: SheetHost) {
           <div class="action-grid">
             ${actions.map((id) => {
               const st = host.st(id)!;
-              const confirming = host.confirming === id;
-              return confirming
-                ? html`<div class="action-tile confirming">
-                    <span class="action-confirm-label">Sure?</span>
-                    <div class="action-confirm">
-                      <button class="text-button" @click=${() => host.confirm(undefined)}>${host.t("common.cancel")}</button>
-                      <button class="text-button danger" @click=${() => { host.confirm(undefined); host.press(id); }}>Sure?</button>
-                    </div>
-                  </div>`
-                : html`<button class="action-tile" @click=${() => host.confirm(id)}>
-                    <ha-state-icon .hass=${host.hass} .stateObj=${st}></ha-state-icon>
-                    <span>${host.label(id)}</span>
-                  </button>`;
+              return html`<button class="action-tile" @click=${() => host.confirm({
+                label: host.label(id),
+                action: () => host.press(id),
+              })}>
+                <ha-state-icon .hass=${host.hass} .stateObj=${st}></ha-state-icon>
+                <span>${host.label(id)}</span>
+              </button>`;
             })}
           </div>
         </section>`
@@ -389,17 +374,12 @@ export function maintenanceSheet(host: SheetHost) {
               </div>
             </div>
             ${c.resetId
-              ? host.confirming === c.resetId
-                ? html`<div class="mt-confirm">
-                    <span>${host.t("consumable.confirm", { name: inSentence(host.hass, name) })}</span>
-                    <div class="confirm">
-                      <button class="text-button" @click=${() => host.confirm(undefined)}>${host.t("common.cancel")}</button>
-                      <button class="text-button strong" @click=${() => { host.confirm(undefined); host.press(c.resetId!); }}>${host.t("consumable.reset")}</button>
-                    </div>
-                  </div>`
-                : html`<button class="text-button mt-reset" aria-label=${host.t("consumable.reset_name", { name: inSentence(host.hass, name) })} @click=${() => host.confirm(c.resetId)}>
-                    <ha-icon icon="mdi:restore"></ha-icon><span class="mt-reset-label">${host.t("consumable.reset")}</span>
-                  </button>`
+              ? html`<button class="text-button mt-reset" aria-label=${host.t("consumable.reset_name", { name: inSentence(host.hass, name) })} @click=${() => host.confirm({
+                  label: nameOf(c.key),
+                  action: () => host.press(c.resetId!),
+                })}>
+                  <ha-icon icon="mdi:restore"></ha-icon><span class="mt-reset-label">${host.t("consumable.reset")}</span>
+                </button>`
               : nothing}
           </div>`;
         })}
