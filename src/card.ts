@@ -19,7 +19,7 @@
 import { LitElement, html, nothing, type TemplateResult } from "lit";
 import { cardStyles, menuStyles } from "./styles";
 import { t as translate, type StringKey } from "./localize";
-import { DOMAIN, entityLabel, firstDevice, floorOf, hasValue, isMc1808, isUsable, listRooms, mc1808CleaningParams, resolve, RUNNING, supportedModes, type Resolved } from "./entities";
+import { DOMAIN, entityLabel, firstDevice, floorOf, hasValue, isUsable, listRooms, resolve, RUNNING, type Resolved } from "./entities";
 import { MapLoader } from "./map/loader";
 import { buildImageMap, readCarpets, readFurniture, readObstacles, type Furniture, type ImageMap, type MapModel, type Obstacle } from "./map/model";
 import { worldBox } from "./map/viewport";
@@ -326,7 +326,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** The camera with the rendered map (calibration, history and obstacle pictures). */
   get mapCamera(): HassEntity | undefined {
-    return this.st(this.eid("camera.map")) ?? this.st(this.eid("image.map"));
+    return this.st(this.eid("camera.map"));
   }
 
   /** Value to show: a debounced number, a value just sent, or the state. */
@@ -533,12 +533,6 @@ export class DreameCard extends LitElement implements SheetHost {
   private _sendRemoteMove(move: { rotation: number; velocity: number }) {
     const hass = this._hass;
     if (!hass) return Promise.reject(new Error("Home Assistant is unavailable"));
-    if (isMc1808(hass, this.res)) {
-      if (move.rotation === 0 && move.velocity === 0) {
-        return hass.callService("vacuum", "remote_control_stop", { entity_id: this.res.vacuum });
-      }
-      return hass.callService("vacuum", "remote_control_move", { entity_id: this.res.vacuum, ...move });
-    }
     return hass.callService(DOMAIN, "vacuum_remote_control_move_step", { entity_id: this.res.vacuum, ...move });
   }
 
@@ -619,9 +613,8 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Modes offered: the configured ones, without the map-only ones when there is no map. */
   private _modes(): Mode[] {
     const wanted = this._config?.modes?.length ? this._config.modes : ALL_MODES;
-    const supported = this._hass ? supportedModes(this._hass, this.res) : ALL_MODES;
     const hasMap = !!this._model();
-    return wanted.filter((m) => supported.includes(m) && (hasMap || m === "all" || m === "rooms"));
+    return wanted.filter((m) => hasMap || m === "all" || m === "rooms");
   }
 
   /** The mode in effect: the chosen one, or the first offered while the map it needs is missing. */
@@ -674,11 +667,9 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Loads the camera image to learn its size (needed for the calibration). */
   private _loadImage() {
     const cam = this.mapCamera;
-    const baseUrl: string | undefined = hasValue(cam) ? cam.attributes.entity_picture : undefined;
-    if (!baseUrl || !Array.isArray(cam?.attributes.calibration_points)) return;
-    const version = String(cam.attributes.map_fetched_at ?? cam.last_updated ?? "");
-    const url = version ? baseUrl + (baseUrl.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(version) : baseUrl;
-    if (url === this._image?.url || url === this._imageLoading) return;
+    const url: string | undefined = hasValue(cam) ? cam.attributes.entity_picture : undefined;
+    if (!url || url === this._image?.url || url === this._imageLoading) return;
+    if (!Array.isArray(cam?.attributes.calibration_points)) return;
     this._imageLoading = url;
     const img = new Image();
     img.onload = () => {
@@ -727,37 +718,15 @@ export class DreameCard extends LitElement implements SheetHost {
         return {
           label: n === 1 ? this.t("action.clean_room") : n ? this.t("action.clean_rooms", { n }) : this.t("action.start"),
           icon: "mdi:play",
-          run: n
-            ? () => isMc1808(this._hass!, this.res)
-              ? this._call("vacuum", "clean_rooms", {
-                  entity_id,
-                  room_ids: this._selected,
-                  repeats,
-                  ...mc1808CleaningParams(this._hass!, this.res),
-                })
-              : this._call(DOMAIN, "vacuum_clean_segment", { entity_id, segments: this._selected, repeats })
-            : undefined,
+          run: n ? () => this._call(DOMAIN, "vacuum_clean_segment", { entity_id, segments: this._selected, repeats }) : undefined,
         };
       }
       case "zone": {
         const n = this._zones.length;
-        const z = this._zones[0];
         return {
           label: n === 1 ? this.t("action.clean_zone") : n ? this.t("action.clean_zones", { n }) : this.t("action.start"),
           icon: "mdi:play",
-          run: n && z
-            ? () => isMc1808(this._hass!, this.res)
-              ? this._call("vacuum", "clean_zone", {
-                  entity_id,
-                  x1: z[0],
-                  y1: z[1],
-                  x2: z[2],
-                  y2: z[3],
-                  repeats,
-                  ...mc1808CleaningParams(this._hass!, this.res),
-                })
-              : this._call(DOMAIN, "vacuum_clean_zone", { entity_id, zone: this._zones, repeats })
-            : undefined,
+          run: n ? () => this._call(DOMAIN, "vacuum_clean_zone", { entity_id, zone: this._zones, repeats }) : undefined,
         };
       }
       case "spot":
@@ -1048,9 +1017,8 @@ export class DreameCard extends LitElement implements SheetHost {
       // Map height from its shape plus the band reserved for the bottom strip (100cqw = card width)
       const size = cfg.map_height ? `height:${Number(cfg.map_height)}px` : `height:calc(100cqw / ${aspect.toFixed(3)} + ${MAP_BOTTOM_BAND}px)`;
       let hint = "";
-      const zoneLimit = this._hass && isMc1808(this._hass, this.res) ? 1 : MAX_ZONES;
       if (mode === "zone") {
-        hint = this._zones.length >= zoneLimit ? this.t("map.max_zones", { n: zoneLimit }) : this.t(this._zones.length ? "hint.zone_edit" : "hint.zone");
+        hint = this._zones.length >= MAX_ZONES ? this.t("map.max_zones", { n: MAX_ZONES }) : this.t(this._zones.length ? "hint.zone_edit" : "hint.zone");
       } else if (mode === "spot" && !this._point) hint = this.t("hint.spot");
       else if (mode === "goto" && !this._point) hint = this.t("hint.goto");
       const strip = mode === "rooms" ? this._roomChips("map-rooms") : mode === "all" ? this._orderStrip() : nothing;
@@ -1081,21 +1049,21 @@ export class DreameCard extends LitElement implements SheetHost {
               editZone: this.t("map.edit_zone"),
             }}
             @room-tap=${(e: CustomEvent) => this._toggleRoom(e.detail.id)}
-            @zones-change=${(e: CustomEvent) => { this._zones = this._hass && isMc1808(this._hass, this.res) ? e.detail.zones.slice(-1) : e.detail.zones; this._requestUpdate(); }}
+            @zones-change=${(e: CustomEvent) => { this._zones = e.detail.zones; this._requestUpdate(); }}
             @point-change=${(e: CustomEvent) => { this._point = e.detail.point; this._requestUpdate(); }}
           ></dreame-card-map>
           ${this._targetTools("map-tools")}
           ${strip !== nothing ? strip : hint ? html`<div class="map-hint">${hint}</div>` : nothing}
         </div>
-        ${model.kind === "image" && !(this._hass && isMc1808(this._hass, this.res)) ? html`<div class="map-note">${this.t("map.static_hint")}</div>` : nothing}`;
+        ${model.kind === "image" ? html`<div class="map-note">${this.t("map.static_hint")}</div>` : nothing}`;
     }
-    const hasMap = !!this.eid("camera.map_data") || !!this.eid("camera.map") || !!this.eid("image.map");
+    const hasCamera = !!this.eid("camera.map_data") || !!this.eid("camera.map");
     const loading = this._loader.loading || !!this._imageLoading;
-    const placeholder = hasMap
+    const placeholder = hasCamera
       ? html`<div class="map-wrap"><div class="map-placeholder">
           <ha-icon icon=${loading ? "mdi:map-clock-outline" : "mdi:map-marker-off-outline"}></ha-icon>
           <span>${this.t(loading ? "map.loading" : "map.unavailable")}</span>
-          ${!loading && !this.eid("camera.map_data") && !(this._hass && isMc1808(this._hass, this.res)) ? html`<span>${this.t("map.static_hint")}</span>` : nothing}
+          ${!loading && !this.eid("camera.map_data") ? html`<span>${this.t("map.static_hint")}</span>` : nothing}
         </div></div>`
       : nothing;
     return html`${placeholder}${this._roomChips("chips")}`;

@@ -70,8 +70,6 @@ export interface ImageMap {
   /** mm -> pixel affine: [a, b, c, d, e, f] for px = a x + b y + c, py = d x + e y + f. */
   affine: number[];
   rooms: ImageRoom[];
-  /** Cleaning trail in image content coordinates. */
-  paths: number[][];
   robot?: Pose;
   charger?: Pose;
   bounds: Box;
@@ -420,7 +418,6 @@ export function buildImageMap(attrs: Record<string, any>, url: string, width: nu
     rotation: 0,
     affine,
     rooms: [],
-    paths: [],
     bounds: { minX: 0, minY: 0, maxX: width, maxY: height },
   };
   const rooms = attrs.rooms && typeof attrs.rooms === "object" ? Object.values(attrs.rooms as Record<string, any>) : [];
@@ -433,23 +430,10 @@ export function buildImageMap(attrs: Record<string, any>, url: string, width: nu
     model.rooms.push({ id, box, mid: mmToContent(model, cx, cy) });
   }
   const pos = attrs.vacuum_position;
-  if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+  if (pos && Number.isFinite(pos.x)) {
     const [x, y] = mmToContent(model, pos.x, pos.y);
     model.robot = { x, y, angle: 0 };
   }
-
-  const charger = attrs.charger;
-  if (charger && Number.isFinite(charger.x) && Number.isFinite(charger.y)) {
-    const [x, y] = mmToContent(model, charger.x, charger.y);
-    model.charger = { x, y, angle: 0 };
-  }
-
-  const trail = Array.isArray(attrs.movement_trail) ? attrs.movement_trail : [];
-  const path = trail
-    .filter((p: any) => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
-    .flatMap((p: any) => mmToContent(model, Number(p[0]), Number(p[1])));
-  if (path.length >= 4) model.paths = [path];
-
   return model;
 }
 

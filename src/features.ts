@@ -13,7 +13,7 @@
 // entity of the robot changes.
 
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
-import { DOMAIN, entityLabel, floorOf, hasValue, humanize, isMc1808, isUsable, listRooms, mc1808CleaningParams, resolve, RUNNING, type Resolved, type RoomInfo } from "./entities";
+import { DOMAIN, entityLabel, floorOf, hasValue, humanize, isUsable, listRooms, resolve, RUNNING, type Resolved, type RoomInfo } from "./entities";
 import { t } from "./localize";
 import { HAS_POPOVER, Popover } from "./popover";
 import { STATION_ACTIONS } from "./sheets";
@@ -205,16 +205,7 @@ export class DreameRoomsFeature extends DreameFeature {
   /** Cleans the picked rooms in the order they were tapped, then clears the pick. */
   private clean() {
     if (!this._selected.length || !this.res.vacuum) return;
-    if (isMc1808(this.hass!, this.res)) {
-      this.call("vacuum", "clean_rooms", {
-        entity_id: this.res.vacuum,
-        room_ids: this._selected,
-        repeats: 1,
-        ...mc1808CleaningParams(this.hass!, this.res),
-      });
-    } else {
-      this.call(DOMAIN, "vacuum_clean_segment", { entity_id: this.res.vacuum, segments: this._selected });
-    }
+    this.call(DOMAIN, "vacuum_clean_segment", { entity_id: this.res.vacuum, segments: this._selected });
     this._selected = [];
   }
 
@@ -640,6 +631,7 @@ export class DreameStationFeatureEditor extends HTMLElement {
 export function supportsFeature(a: any, b?: any): boolean {
   const entityId: unknown = typeof a?.entity_id === "string" ? a.entity_id : b?.entity_id;
   if (typeof entityId !== "string" || !entityId.startsWith("vacuum.")) return false;
+  // Newer Home Assistant passes hass first: check the integration when the registry is there
   const platform = a?.entities?.[entityId]?.platform;
-  return platform === undefined || platform === DOMAIN || platform === "dreame_mc1808";
+  return platform === undefined || platform === DOMAIN;
 }
