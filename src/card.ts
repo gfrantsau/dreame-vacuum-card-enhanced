@@ -774,36 +774,39 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("menu") ? nothing : this._menu()}
       </div>
       ${this._sheet ? nothing : this._obstaclePanel()}
-      <ha-adaptive-dialog
-        .open=${!!this.confirmation}
-        .width=${"small"}
-        .accessibleLabel=${this.confirmation?.label ?? ""}
-        @closed=${() => this._confirmationClosed()}
-        style="--dialog-content-padding:0;--ha-dialog-width-md:360px;--ha-bottom-sheet-content-padding:0;"
-      >
-        ${this.confirmation
-          ? html`
+      ${this.confirmation
+        ? html`
+            <div
+              class="confirm-popover"
+              popover
+              role="alertdialog"
+              aria-label=${this.confirmation.label}
+              @toggle=${(e: Event) => {
+                if ((e as ToggleEvent).newState === "closed") this._confirmationClosed();
+              }}
+            >
               <div class="confirm-content">
                 <div class="confirm-title">${this.confirmation.label}</div>
                 <div class="confirm-actions">
-                  <ha-button
-                    appearance="plain"
+                  <button
+                    type="button"
+                    class="confirm-action confirm-cancel"
                     @click=${() => this._resolveConfirmation(false)}
                   >
                     ${this.t("common.cancel")}
-                  </ha-button>
-                  <ha-button
-                    appearance="plain"
-                    variant="danger"
+                  </button>
+                  <button
+                    type="button"
+                    class="confirm-action confirm-confirm"
                     @click=${() => this._resolveConfirmation(true)}
                   >
                     ${this.t("common.confirm")}
-                  </ha-button>
+                  </button>
                 </div>
               </div>
-            `
-          : nothing}
-      </ha-adaptive-dialog>
+            </div>
+          `
+        : nothing}
       ${this.timePicker
         ? html`<dialog
             class="time-picker-dialog"
@@ -846,6 +849,11 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   protected updated() {
+    const confirmationPopover = this.renderRoot.querySelector<HTMLElement & { showPopover(): void }>(".confirm-popover");
+    if (this.confirmation && confirmationPopover && !confirmationPopover.matches(":popover-open")) {
+      confirmationPopover.showPopover();
+    }
+
     const timeDialog = this.renderRoot.querySelector<HTMLDialogElement>(".time-picker-dialog");
     if (this.timePicker && timeDialog && !timeDialog.open) {
       timeDialog.showModal();
