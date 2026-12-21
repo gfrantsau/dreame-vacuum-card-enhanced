@@ -436,7 +436,8 @@ export function historySheet(host: SheetHost) {
         .filter(([, v]) => v && typeof v === "object" && "timestamp" in (v as object))
         .map(([key, v]) => ({ key, ...(v as Record<string, any>) }) as Record<string, any> & { key: string })
     : [];
-  const pictures = Object.values((host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>);
+  const pictures = (host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>;
+  const runsWithMaps = runs.filter((run) => typeof pictures[run.key] === "string" && pictures[run.key].length > 0);
   const obstacles = Object.entries((host.mapCamera?.attributes.obstacles ?? {}) as Record<string, any>);
   const obstaclePics = Object.entries((host.mapCamera?.attributes.obstacle_picture ?? {}) as Record<string, string>);
   const picFor = (id: string) => obstaclePics.find(([label]) => label.split(":")[0] === id)?.[1];
@@ -444,12 +445,12 @@ export function historySheet(host: SheetHost) {
     ${group(host, "group.totals", TOTALS.slice(0, 4))}
     <section class="group">
       <h3 class="group-title">${host.t("group.runs")}</h3>
-      ${runs.length
+      ${runsWithMaps.length
         ? html`<div class="runs">
-            ${runs.map((r, i) => {
+            ${runsWithMaps.map((r) => {
               const key = `run-${r.key}`;
               const open = host.expanded.has(key);
-              const pic = pictures[i];
+              const pic = pictures[r.key];
               return html`<div class="run">
                 <div class="run-head">
                   <ha-icon class="run-icon ${r.completed ? "ok" : "ko"}" icon=${r.completed ? "mdi:check-circle-outline" : "mdi:alert-circle-outline"}
