@@ -708,19 +708,34 @@ export class DreameCardMap extends LitElement {
     .controls button {
       width: 36px;
       height: 36px;
-      border-radius: var(--ha-border-radius-md, 8px);
-      border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-      background: var(--card-background-color, #fff);
-      color: var(--primary-text-color);
+      border-radius: 9999px;
+      border: 1px solid rgba(186, 206, 232, 0.28);
+      background: rgba(18, 27, 44, 0.96);
+      color: rgba(255, 255, 255, 0.96);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
       --mdc-icon-size: 20px;
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      -webkit-backdrop-filter: blur(8px) saturate(115%);
+      backdrop-filter: blur(8px) saturate(115%);
+      transition:
+        background 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        transform 160ms ease;
     }
     .controls button:hover {
-      background: color-mix(in srgb, var(--primary-text-color) 6%, var(--card-background-color, #fff));
+      background: rgba(27, 38, 58, 0.98);
+      border-color: rgba(210, 224, 242, 0.36);
+      box-shadow:
+        0 7px 18px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      transform: translateY(-1px);
     }
     .controls button:focus-visible {
       outline: 2px solid var(--map-accent);
