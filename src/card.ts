@@ -186,11 +186,13 @@ export class DreameCard extends LitElement implements SheetHost {
    * floor: forget them when the robot's map changes, from the card or by itself.
    */
   private _resetRobotState() {
-    this._options.close();
-    this._obstaclePop.close();
+    if (this.isConnected) {
+      this._options.close();
+      this._obstaclePop.close();
+      this._sheetDialog?.remove();
+      this._sheetDialog = undefined;
+    }
     this._remoteHalt(false);
-    this._sheetDialog?.remove();
-    this._sheetDialog = undefined;
     this._sheet = undefined;
     this.confirming = undefined;
     this.expanded.clear();
