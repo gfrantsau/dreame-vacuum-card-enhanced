@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.20] - 2026-12-21
+
+### Fixes
+- **Responsive modal**: use Home Assistant's adaptive dialog again so desktop keeps a normal large dialog while iPhone uses the native animated bottom-sheet presentation.
+- **Mobile fullscreen**: force the iPhone bottom sheet to occupy the full dynamic viewport regardless of content amount.
+- **Lovelace scroll stability**: restore the saved dashboard position after Home Assistant closes the dialog and restores focus, preventing the dashboard from jumping to the top.
+
+[0.1.20]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.20
+
+# Changelog
+
 ## [0.1.19] - 2026-12-21
 
 ### Fixes
