@@ -1148,23 +1148,86 @@ export const cardStyles = css`
   a.text-button {
     text-decoration: none;
   }
-  /* Confirmation content uses Home Assistant's native adaptive dialog surface. */
+  /* Lightweight confirmation popup: compact, top-layer and consistent with the card's surfaces. */
+  .confirm-popover {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: min(320px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border-radius: var(--ha-border-radius-lg, 12px);
+    background: var(--card-background-color, Canvas);
+    color: var(--primary-text-color);
+    box-shadow: var(--ha-box-shadow-m, 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16));
+    font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
+    overflow: hidden;
+    z-index: 1;
+  }
+  .confirm-popover::backdrop {
+    background: rgba(0, 0, 0, 0.12);
+  }
+  .confirm-popover:popover-open {
+    animation: confirm-popover-in var(--ha-animation-duration-fast, 150ms) ease-out;
+  }
+  @keyframes confirm-popover-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, calc(-50% - 6px)) scale(0.98);
+    }
+  }
   .confirm-content {
     display: flex;
     flex-direction: column;
-    gap: var(--ha-space-4, 16px);
-    padding: var(--ha-space-5, 20px);
+    gap: var(--ha-space-3, 12px);
+    padding: var(--ha-space-4, 16px);
   }
   .confirm-title {
     color: var(--primary-text-color);
-    font-size: var(--ha-font-size-m, 16px);
+    font-size: var(--ha-font-size-m, 14px);
     font-weight: var(--ha-font-weight-medium, 500);
-    line-height: 24px;
+    line-height: 20px;
   }
   .confirm-actions {
     display: flex;
     justify-content: flex-end;
     gap: var(--ha-space-2, 8px);
+  }
+  .confirm-action {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--ha-border-radius-pill, 9999px);
+    font: inherit;
+    font-size: var(--ha-font-size-s, 12px);
+    font-weight: var(--ha-font-weight-medium, 500);
+    line-height: 18px;
+    color: var(--primary-text-color);
+    background: transparent;
+  }
+  .confirm-action.confirm-confirm {
+    color: var(--card-accent);
+    background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .confirm-action:hover {
+      background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+    }
+    .confirm-action.confirm-confirm:hover {
+      background: color-mix(in srgb, var(--card-accent) 18%, transparent);
+    }
+  }
+  @media (max-width: 480px) {
+    .confirm-popover {
+      width: min(304px, calc(100vw - 24px));
+    }
+    .confirm-content {
+      padding: var(--ha-space-3, 12px);
+    }
   }
 
   /* progress bar */
