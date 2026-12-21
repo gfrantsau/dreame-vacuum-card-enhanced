@@ -79,6 +79,16 @@ export function supportedModes(hass: HomeAssistant, res: Resolved): Mode[] {
   return isMc1808(hass, res) ? ["all", "rooms", "zone"] : ["all", "rooms", "zone", "spot", "goto"];
 }
 
+/** Current fan and water settings used by the MC1808 cleaning services. */
+export function mc1808CleaningParams(hass: HomeAssistant, res: Resolved): { fan_speed: number; water_level: number } {
+  if (!isMc1808(hass, res)) return { fan_speed: 1, water_level: 3 };
+  const fanState = hass.states[res.global.get("sensor.cleaning_mode") ?? ""]?.state;
+  const waterState = hass.states[res.global.get("select.water_level") ?? ""]?.state;
+  const fan = Number(fanState);
+  const water = ({ Low: 1, Medium: 2, High: 3 } as Record<string, number>)[String(waterState)] ?? 3;
+  return { fan_speed: Number.isInteger(fan) && fan >= 0 && fan <= 3 ? fan : 1, water_level: water };
+}
+
 /** Vacuum states of a run under way: the robot keeps its map (floor) until it ends. */
 export const RUNNING = new Set(["cleaning", "returning", "paused"]);
 
