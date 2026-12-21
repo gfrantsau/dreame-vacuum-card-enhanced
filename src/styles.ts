@@ -516,11 +516,6 @@ export const cardStyles = css`
     font-size: var(--ha-font-size-s, 12px);
     --mdc-icon-size: 32px;
   }
-  .map-note {
-    font-size: var(--ha-font-size-s, 12px);
-    color: var(--secondary-text-color);
-  }
-
   /* ---------------------------------------------------------- segmented modes */
   .segmented {
     position: relative;
