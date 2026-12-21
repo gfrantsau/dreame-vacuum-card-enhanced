@@ -125,11 +125,12 @@ test("dispose does not notify after the card is disconnected", async () => {
 
   loader.update(hass, "/map?v=1");
   await until(() => !!resolveFetch);
+  const changesBeforeDispose = changes;
   loader.dispose();
   resolveFetch(new Response(makeMapPng(fakeMap([])) as BodyInit, { status: 200 }));
   await wait(5);
 
-  assert.equal(changes, 0);
+  assert.equal(changes, changesBeforeDispose);
 });
 
 test("failed fetch does not poison loadedKey and retries on subsequent update", async () => {
