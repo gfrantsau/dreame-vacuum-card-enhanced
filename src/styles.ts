@@ -386,12 +386,14 @@ export const cardStyles = css`
   .map-tools .chip,
   .map-rooms .chip {
     flex: none;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(7, 11, 18, 0.94);
-    color: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(186, 206, 232, 0.28);
+    background: rgba(18, 27, 44, 0.96);
+    color: rgba(255, 255, 255, 0.96);
     box-shadow:
-      0 5px 16px rgba(0, 0, 0, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      0 6px 16px rgba(0, 0, 0, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: blur(8px) saturate(115%);
+    backdrop-filter: blur(8px) saturate(115%);
     transition:
       background 160ms ease,
       border-color 160ms ease,
@@ -400,13 +402,13 @@ export const cardStyles = css`
   }
   .map-rooms .chip[aria-pressed="true"],
   .map-rooms .chip[aria-current="true"] {
-    background: color-mix(in srgb, var(--card-accent) 12%, rgba(7, 11, 18, 0.96));
-    border-color: color-mix(in srgb, var(--card-accent) 70%, rgba(255, 255, 255, 0.18));
+    background: color-mix(in srgb, var(--card-accent) 18%, rgba(18, 27, 44, 0.97));
+    border-color: color-mix(in srgb, var(--card-accent) 76%, rgba(186, 206, 232, 0.30));
     color: #fff;
     box-shadow:
-      0 5px 16px rgba(0, 0, 0, 0.36),
-      inset 0 1px 0 rgba(255, 255, 255, 0.10),
-      inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 12%, transparent);
+      0 6px 16px rgba(0, 0, 0, 0.36),
+      inset 0 1px 0 rgba(255, 255, 255, 0.11),
+      inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 14%, transparent);
     font-weight: var(--ha-font-weight-medium, 500);
   }
   .map-rooms .chip[aria-pressed="true"]::before,
@@ -422,15 +424,19 @@ export const cardStyles = css`
   @media (hover: hover) and (pointer: fine) {
     .map-tools .chip:hover,
     .map-rooms .chip:hover {
-      background: rgba(17, 22, 30, 0.97);
-      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(27, 38, 58, 0.98);
+      border-color: rgba(210, 224, 242, 0.36);
+      box-shadow:
+        0 7px 18px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
       transform: translateY(-1px);
     }
     .map-tools .chip[aria-pressed="true"]:hover,
     .map-tools .chip[aria-current="true"]:hover,
     .map-rooms .chip[aria-pressed="true"]:hover,
     .map-rooms .chip[aria-current="true"]:hover {
-      background: color-mix(in srgb, var(--card-accent) 17%, rgba(17, 22, 30, 0.98));
+      background: color-mix(in srgb, var(--card-accent) 22%, rgba(27, 38, 58, 0.98));
+      border-color: color-mix(in srgb, var(--card-accent) 82%, rgba(210, 224, 242, 0.36));
     }
   }
   .map-rooms .chip.done .order {
