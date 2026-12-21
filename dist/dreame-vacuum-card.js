@@ -20,6 +20,7 @@ var Te=globalThis,He=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
     color: var(--primary-text-color);
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior: contain;
   }
   button {
     font: inherit;
@@ -2511,7 +2512,7 @@ var Te=globalThis,He=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
         ${n[r.name]?l`<span class="dot"></span>`:u}
         <ha-icon icon=${r.icon}></ha-icon><span>${this.t(`sheet.${r.name}`)}</span>
       </button>`)}
-    </div>`}_openSheet(e){this._options.close(),e!=="remote"&&this._remoteHalt(!0),this._sheet=e,this.confirming=void 0,this.requestUpdate()}_closeSheet(){this._options.close(),this._remoteHalt(!0),this._sheet=void 0,this.confirming=void 0,this.requestUpdate()}updated(){this._scrollStripToCurrent(),this._onSheetSwitched(),this.renderRoot.querySelectorAll(".map-rooms").forEach(we);let e=this.renderRoot.querySelector("dialog");e&&(e.style.colorScheme=this._hass?.themes?.darkMode?"dark":"light",this._sheet&&!e.open?e.showModal():!this._sheet&&e.open&&e.close())}_selectMenu(){let e=this.menuFor,t=this.st(e),n=e?this.value(e):void 0,r=t?.attributes.options??[],s=t&&e?r.map(a=>l`<button
+    </div>`}_openSheet(e){this._options.close(),e!=="remote"&&this._remoteHalt(!0),this._sheet=e,this.confirming=void 0,this.requestUpdate()}_closeSheet(){this._options.close(),this._remoteHalt(!0),this._sheet=void 0,this.confirming=void 0,this.requestUpdate()}updated(){this._scrollStripToCurrent(),this._onSheetSwitched(),this.renderRoot.querySelectorAll(".map-rooms").forEach(we);let e=this.renderRoot.querySelector("dialog");e&&(e.style.colorScheme=this._hass?.themes?.darkMode?"dark":"light",this._sheet&&!e.open?e.showModal():!this._sheet&&e.open&&e.close())}_onDialogWheel(e){let t=e.target?.closest?.(".dialog-content");if(t){e.stopPropagation();return}let n=e.target?.closest?.(".dialog-tabs");if(n&&Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.stopPropagation();return}e.preventDefault(),e.stopPropagation();let r=this.renderRoot.querySelector(".dialog-content");r&&e.deltaY&&r.scrollBy({top:e.deltaY,left:0,behavior:"auto"})}_onDialogTouchMove(e){let t=e.target?.closest?.(".dialog-content"),n=e.target?.closest?.(".dialog-tabs");t||n?e.stopPropagation():(e.preventDefault(),e.stopPropagation())}_selectMenu(){let e=this.menuFor,t=this.st(e),n=e?this.value(e):void 0,r=t?.attributes.options??[],s=t&&e?r.map(a=>l`<button
           class="menu-option"
           role="option"
           aria-selected=${a===n?"true":"false"}
@@ -2522,6 +2523,8 @@ var Te=globalThis,He=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
       class=${e&&e!=="remote"?"tabbed":""}
       aria-labelledby="sheet-title"
       @close=${()=>this._sheet&&this._closeSheet()}
+      @wheel=${e=>this._onDialogWheel(e)}
+      @touchmove=${e=>this._onDialogTouchMove(e)}
       @click=${n=>n.target===n.currentTarget&&Date.now()-this._options.closedAt>300&&this._closeSheet()}
     >
       ${e?l`<div class="dialog-header">
