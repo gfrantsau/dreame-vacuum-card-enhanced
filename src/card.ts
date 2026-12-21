@@ -27,7 +27,7 @@ import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
 import { numberInput, onKey, selectPill } from "./controls";
 import { HAS_POPOVER, Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
-import { historyMapKey } from "./history-cache";
+import { getHistoryMapCache, historyMapKey, setHistoryMapCache } from "./history-cache";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
 import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, wheelToHorizontal } from "./scroll";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
@@ -340,18 +340,26 @@ export class DreameCard extends LitElement implements SheetHost {
     if (cached?.status === "loading" && cached.token === parsed.token) return "loading";
     if (cached?.status === "invalid" && cached.token === parsed.token) return "invalid";
 
+    const persistent = getHistoryMapCache(parsed.key);
+    if (persistent) {
+      this._historyMapStatus.set(parsed.key, { status: persistent, token: parsed.token });
+      return persistent;
+    }
+
     this._historyMapStatus.set(parsed.key, { status: "loading", token: parsed.token });
     const image = new Image();
     image.onload = () => {
       const current = this._historyMapStatus.get(parsed.key);
       if (current?.token !== parsed.token) return;
       this._historyMapStatus.set(parsed.key, { status: "valid", token: parsed.token });
+      setHistoryMapCache(parsed.key, "valid");
       this._requestUpdate();
     };
     image.onerror = () => {
       const current = this._historyMapStatus.get(parsed.key);
       if (current?.token !== parsed.token) return;
       this._historyMapStatus.set(parsed.key, { status: "invalid", token: parsed.token });
+      setHistoryMapCache(parsed.key, "invalid");
       this._requestUpdate();
     };
     image.src = url;
