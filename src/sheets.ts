@@ -200,9 +200,21 @@ export function cleaningSheet(host: SheetHost) {
       ? html`<section class="group">
           <h3 class="group-title">${host.t("group.shortcuts")}</h3>
           <div class="chips">
-            ${shortcuts.map((s) => html`<button class="chip ${s.running ? "active" : ""}" @click=${() => host.startShortcut(s.id)}>
-              <ha-icon icon="mdi:play-circle-outline"></ha-icon><span>${s.name}</span>
-            </button>`)}
+            ${shortcuts.map((s) => {
+              const confirmId = `shortcut:${s.id}`;
+              const confirming = host.confirming === confirmId;
+              return confirming
+                ? html`<div class="shortcut-confirm">
+                    <span class="shortcut-confirm-name">${s.name}</span>
+                    <div class="confirm">
+                      <button class="text-button" @click=${() => host.confirm(undefined)}>${host.t("common.cancel")}</button>
+                      <button class="text-button danger" @click=${() => { host.confirm(undefined); host.startShortcut(s.id); }}>Sure?</button>
+                    </div>
+                  </div>`
+                : html`<button class="chip ${s.running ? "active" : ""}" @click=${() => host.confirm(confirmId)}>
+                    <ha-icon icon="mdi:play-circle-outline"></ha-icon><span>${s.name}</span>
+                  </button>`;
+            })}
           </div>
         </section>`
       : nothing}
