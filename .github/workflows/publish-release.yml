@@ -26,6 +26,26 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+      - name: Read version
+        id: version
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Commit generated bundle if needed
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          if git diff --quiet -- dist/dreame-vacuum-card.js; then
+            echo "Committed dist is already in sync."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/dreame-vacuum-card.js
+          git commit -m "Build dist bundle for v$VERSION"
+          git push origin HEAD:main
+
       - name: Compare generated bundle with committed dist
         run: git diff --exit-code -- dist/dreame-vacuum-card.js
 
@@ -45,5 +65,6 @@ jobs:
           fi
           gh release create "v$VERSION" \
             "dist/dreame-vacuum-card.js" \
+            --target "$(git rev-parse HEAD)"
             --title "Dreame Vacuum Card v$VERSION" \
             --generate-notes

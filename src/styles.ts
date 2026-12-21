@@ -762,6 +762,7 @@ export const cardStyles = css`
     box-shadow: var(--ha-box-shadow-l, 0 16px 32px -6px rgba(0, 0, 0, 0.2));
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior: contain;
   }
   /* Sheets with tabs keep one height, so switching tab doesn't make the dialog jump */
   dialog.tabbed {

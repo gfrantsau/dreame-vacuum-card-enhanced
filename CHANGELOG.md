@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.11] - 2026-12-21
+
+### Fixes
+- **Modal background scroll lock**: wheel and touch gestures outside the open control sheet are blocked at the window capture level, preventing the Home Assistant dashboard or nested app scroll container from moving behind the modal.
+
 Every release of Dreame Card, newest first. Each one is also published as a [GitHub release](https://github.com/fabioscarparo/dreame-vacuum-card/releases) with the bundle attached.
 
 ## [0.1.10] - 2026-12-21
@@ -107,6 +112,7 @@ First release of **Dreame Vacuum Card**, a native-style Home Assistant dashboard
 - `Tasshack/dreame-vacuum` integration
 - Enable `camera.<name>_map_data` (*Current map data*) for the interactive vector map
 
+[0.1.11]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.11
 [0.1.10]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.10
 [0.1.9]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.9
 [0.1.8]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.8
