@@ -11,7 +11,7 @@
 import type { HomeAssistant } from "./types";
 
 const en = {
-  "mode.all": "Whole home",
+  "mode.all": "All",
   "mode.rooms": "Rooms",
   "mode.zone": "Zone",
   "mode.spot": "Spot",
