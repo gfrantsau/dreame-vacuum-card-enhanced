@@ -25,6 +25,12 @@ export interface DreameCardDialogParams {
 
 export class DreameCardDialog extends LitElement {
   static styles = [cardStyles, menuStyles, css`
+    @media (max-width: 870px), (max-height: 500px) {
+      ha-adaptive-dialog {
+        --ha-dynamic-viewport-height: calc(100dvh + 48px);
+      }
+    }
+
     .dialog-tabs {
       position: sticky;
       top: 0;
@@ -83,13 +89,6 @@ export class DreameCardDialog extends LitElement {
     this._registeredHost = nextHost;
     this._registeredHost?.registerSheetDialog(this);
 
-    const snapshot = this.params?.scrollSnapshot;
-    if (snapshot && nextHost) {
-      requestAnimationFrame(() => nextHost.restoreSheetScroll(snapshot));
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => nextHost.restoreSheetScroll(snapshot))
-      );
-    }
   }
 
   disconnectedCallback() {
@@ -129,6 +128,17 @@ export class DreameCardDialog extends LitElement {
     dialog.open = false;
     return this._closePromise;
   }
+
+  private _handleDialogShown = () => {
+    const host = this.params?.host;
+    const snapshot = this.params?.scrollSnapshot;
+    if (!host || !snapshot) return;
+
+    requestAnimationFrame(() => host.restoreSheetScroll(snapshot));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => host.restoreSheetScroll(snapshot))
+    );
+  };
 
   private _handleClosed = (ev: Event) => {
     if (ev.target !== ev.currentTarget || this._closedFired) return;
