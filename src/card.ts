@@ -91,52 +91,6 @@ const NONE: never[] = [];
 const MAP_BOTTOM_BAND = 48;
 const DEBOUNCE_MS = 700;
 
-const ACTIVE_DIALOGS = new Set<HTMLDialogElement>();
-
-function dialogFromPath(path: EventTarget[]): HTMLDialogElement | undefined {
-  for (const node of path) {
-    if (node instanceof HTMLDialogElement && ACTIVE_DIALOGS.has(node)) return node;
-  }
-  return undefined;
-}
-
-function hasClassInPath(path: EventTarget[], className: string): boolean {
-  return path.some((node) => node instanceof Element && node.classList.contains(className));
-}
-
-function onLockedDialogWheel(e: WheelEvent) {
-  const path = e.composedPath();
-  const dialog = dialogFromPath(path);
-  if (dialog) {
-    const content = hasClassInPath(path, "dialog-content");
-    const tabs = hasClassInPath(path, "dialog-tabs");
-    if (content || (tabs && Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const scrollable = dialog.querySelector<HTMLElement>(".dialog-content");
-    if (scrollable && e.deltaY) scrollable.scrollBy({ top: e.deltaY, left: 0, behavior: "auto" });
-    return;
-  }
-  e.preventDefault();
-  e.stopPropagation();
-}
-
-function onLockedDialogTouchMove(e: TouchEvent) {
-  const path = e.composedPath();
-  const dialog = dialogFromPath(path);
-  if (dialog && (hasClassInPath(path, "dialog-content") || hasClassInPath(path, "dialog-tabs"))) return;
-  e.preventDefault();
-  e.stopPropagation();
-}
-
-/** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
-function batteryIcon(level: number, charging: boolean): string {
-  if (!Number.isFinite(level)) return "mdi:battery-unknown";
-  const r = Math.round(level / 10) * 10;
-  if (charging) return r >= 100 ? "mdi:battery-charging-100" : r <= 0 ? "mdi:battery-charging-outline" : `mdi:battery-charging-${r}`;
-  return r >= 100 ? "mdi:battery" : r <= 0 ? "mdi:battery-outline" : `mdi:battery-${r}`;
-}
-
 interface Alert {
   type: "error" | "warning" | "info";
   icon: string;
@@ -192,6 +146,16 @@ export class DreameCard extends LitElement implements SheetHost {
   private _stripRoom?: string;
   /** Sheet shown at the last render, to react when the user switches to another one. */
   private _shownSheet?: SheetName;
+  /** Saved page scroll state while a sheet is open. */
+  private _windowScrollLock?: {
+    x: number;
+    y: number;
+    htmlOverflow: string;
+    bodyOverflow: string;
+    htmlOverscrollBehavior: string;
+    bodyOverscrollBehavior: string;
+    onScroll: () => void;
+  };
 
   // ---------------------------------------------------------------- config and hass
 
@@ -277,7 +241,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Stops map downloads and pending number changes when the card leaves the page. */
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._unlockDialogScroll();
+    this._unlockWindowScroll();
     document.removeEventListener("visibilitychange", this._onVisibility);
     this._remoteHalt(true);
     this._loader.dispose();
@@ -1199,6 +1163,46 @@ export class DreameCard extends LitElement implements SheetHost {
 
   // ---------------------------------------------------------------- dialog
 
+  /** Prevents Home Assistant's top-level dashboard from scrolling behind the sheet. */
+  private _lockWindowScroll() {
+    if (this._windowScrollLock) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const x = window.scrollX;
+    const y = window.scrollY;
+    const onScroll = () => {
+      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
+    };
+    this._windowScrollLock = {
+      x,
+      y,
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      htmlOverscrollBehavior: html.style.overscrollBehavior,
+      bodyOverscrollBehavior: body.style.overscrollBehavior,
+      onScroll,
+    };
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  /** Restores Home Assistant's page scrolling after the sheet closes. */
+  private _unlockWindowScroll() {
+    const lock = this._windowScrollLock;
+    if (!lock) return;
+    window.removeEventListener("scroll", lock.onScroll);
+    document.documentElement.style.overflow = lock.htmlOverflow;
+    document.body.style.overflow = lock.bodyOverflow;
+    document.documentElement.style.overscrollBehavior = lock.htmlOverscrollBehavior;
+    document.body.style.overscrollBehavior = lock.bodyOverscrollBehavior;
+    this._windowScrollLock = undefined;
+    window.scrollTo(lock.x, lock.y);
+  }
+
   /** Opens a sheet (dialog), closing any pending confirmation and open menu. */
   private _openSheet(name: SheetName) {
     this._options.close();
@@ -1208,34 +1212,14 @@ export class DreameCard extends LitElement implements SheetHost {
     this.requestUpdate();
   }
 
-  /** Closes the sheet dialog (and releases the global scroll lock). */
+  /** Closes the sheet dialog and restores the page scroll state. */
   private _closeSheet() {
     this._options.close();
     this._remoteHalt(true);
-    this._unlockDialogScroll();
+    this._unlockWindowScroll();
     this._sheet = undefined;
     this.confirming = undefined;
     this.requestUpdate();
-  }
-
-  /** Blocks dashboard wheel/touch scrolling while this card's sheet is open. */
-  private _lockDialogScroll(dialog: HTMLDialogElement) {
-    if (ACTIVE_DIALOGS.has(dialog)) return;
-    if (ACTIVE_DIALOGS.size === 0) {
-      window.addEventListener("wheel", onLockedDialogWheel, { capture: true, passive: false });
-      window.addEventListener("touchmove", onLockedDialogTouchMove, { capture: true, passive: false });
-    }
-    ACTIVE_DIALOGS.add(dialog);
-  }
-
-  /** Releases the dashboard scroll lock when this card's sheet closes. */
-  private _unlockDialogScroll() {
-    const dialog = this.renderRoot.querySelector<HTMLDialogElement>("dialog");
-    if (!dialog || !ACTIVE_DIALOGS.delete(dialog)) return;
-    if (ACTIVE_DIALOGS.size === 0) {
-      window.removeEventListener("wheel", onLockedDialogWheel, true);
-      window.removeEventListener("touchmove", onLockedDialogTouchMove, true);
-    }
   }
 
   /** Opens or closes the native dialog to match the selected sheet; keeps the current room in view. Popovers place themselves. */
@@ -1248,10 +1232,10 @@ export class DreameCard extends LitElement implements SheetHost {
       dialog.style.colorScheme = this._hass?.themes?.darkMode ? "dark" : "light";
       if (this._sheet && !dialog.open) {
         dialog.showModal();
-        this._lockDialogScroll(dialog);
+        this._lockWindowScroll();
       } else if (!this._sheet && dialog.open) {
         dialog.close();
-        this._unlockDialogScroll();
+        this._unlockWindowScroll();
       }
     }
   }
