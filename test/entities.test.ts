@@ -71,3 +71,32 @@ test("resolve prefers a current entity over a restored duplicate", () => {
 function updateState(entity_id: string, state: string, attributes: Record<string, unknown>): HassEntity {
   return { entity_id, state, attributes, last_changed: "", last_updated: "" };
 }
+
+
+test("resolve prefers a live unavailable entity over a restored unavailable duplicate", () => {
+  const restored = updateState("sensor.robot_status", "unavailable", { restored: true });
+  const live = updateState("sensor.robot_status_2", "unavailable", {});
+  const hass: HomeAssistant = {
+    ...baseHass,
+    states: { [restored.entity_id]: restored, [live.entity_id]: live },
+    entities: {
+      [restored.entity_id]: {
+        entity_id: restored.entity_id,
+        device_id: "device-1",
+        platform: "dreame_vacuum",
+        translation_key: "status",
+      },
+      [live.entity_id]: {
+        entity_id: live.entity_id,
+        device_id: "device-1",
+        platform: "dreame_vacuum",
+        translation_key: "status",
+      },
+    },
+    devices: {
+      "device-1": { id: "device-1", name: "Robot" },
+    },
+  };
+  const resolved = resolve(hass, { type: "custom:dreame-card", device_id: "device-1" });
+  assert.equal(resolved.global.get("sensor.status"), "sensor.robot_status_2");
+});
