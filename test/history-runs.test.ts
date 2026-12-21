@@ -5,7 +5,7 @@ import { historyRunsFromAttributes } from "../src/sheets";
 test("history runs ignore empty and invalid trailing records", () => {
   const runs = historyRunsFromAttributes({
     "1: first": { timestamp: 1_700_000_000, completed: true },
-    "2: second": { timestamp: "1_700_000_100", completed: false },
+    "2: second": { timestamp: "1700000100", completed: false },
     "3: empty": { timestamp: "" },
     "4: null": { timestamp: null },
     "5: zero": { timestamp: 0 },
@@ -18,7 +18,7 @@ test("history runs ignore empty and invalid trailing records", () => {
     runs.map(({ key, timestamp }) => ({ key, timestamp })),
     [
       { key: "1: first", timestamp: 1_700_000_000 },
-      { key: "2: second", timestamp: "1_700_000_100" },
+      { key: "2: second", timestamp: "1700000100" },
     ],
   );
 });
