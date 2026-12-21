@@ -8,9 +8,11 @@
 // suction_level...): they are told apart by "_room_<id>_" in the entity id.
 // When two entities share a key, the one with a real state wins.
 
-import type { CardConfig, HassEntity, HomeAssistant } from "./types";
+import type { CardConfig, HassEntity, HomeAssistant, Mode } from "./types";
 
 export const DOMAIN = "dreame_vacuum";
+export const MC1808_DOMAIN = "dreame_mc1808";
+export const SUPPORTED_DOMAINS = new Set([DOMAIN, MC1808_DOMAIN]);
 const ROOM_RE = /_room_(\d+)_/;
 
 export interface Resolved {
@@ -26,6 +28,68 @@ export interface Resolved {
 }
 
 const NO_VALUE = new Set(["unavailable", "unknown", ""]);
+
+const MC1808_ALIASES: Record<string, string[]> = {
+  battery: ["sensor.battery_level"],
+  charging_state: ["sensor.charging_status", "binary_sensor.charging_state"],
+  status: ["sensor.status"],
+  operating_mode: ["sensor.operating_mode"],
+  cleaning_mode: ["select.cleaning_mode"],
+  water_level: ["select.water_level"],
+  clean_time: ["sensor.cleaning_time"],
+  clean_area: ["sensor.cleaned_area"],
+  total_clean_time: ["sensor.total_cleaning_time"],
+  total_clean_times: ["sensor.cleaning_count"],
+  total_clean_area: ["sensor.total_cleaned_area"],
+  life_main_brush: ["sensor.main_brush_left"],
+  life_side_brush: ["sensor.side_brush_left"],
+  life_filter: ["sensor.filter_left"],
+  fault: ["sensor.error"],
+  task_done: ["sensor.task_status"],
+  dnd: ["switch.dnd"],
+  dnd_start_time: ["time.dnd_start"],
+  dnd_stop_time: ["time.dnd_end"],
+  volume: ["number.volume"],
+  room_repeats: ["number.room_repeats"],
+  zone_repeats: ["number.zone_repeats"],
+  map_image: ["image.map"],
+};
+
+const MC1808_KNOWN_SUFFIXES = Object.keys(MC1808_ALIASES).concat([
+  "save_map_status", "schedule_raw", "room_ids", "zone_coordinates",
+  "main_brush_left_time", "side_brush_left_time", "filter_left_time",
+  "voice_package", "timezone", "map_source", "map_error", "map_last_update",
+  "map_room_count", "locate_button", "return_home_button", "reset_main_brush",
+  "reset_filter", "reset_side_brush", "stop_button", "play_sound",
+  "regenerate_map", "request_map", "clean_rooms", "clean_zone",
+]);
+
+function mc1808Suffix(entry: { unique_id?: string | null }, entityId: string): string | undefined {
+  const source = String(entry.unique_id || entityId);
+  return MC1808_KNOWN_SUFFIXES.find((suffix) => source === suffix || source.endsWith("_" + suffix));
+}
+
+/** True when the resolved vacuum comes from the MC1808 local integration. */
+export function isMc1808(hass: HomeAssistant, res: Resolved): boolean {
+  return !!res.vacuum && hass.entities?.[res.vacuum]?.platform === MC1808_DOMAIN;
+}
+
+/** Modes the underlying integration can actually execute. */
+export function supportedModes(hass: HomeAssistant, res: Resolved): Mode[] {
+  return isMc1808(hass, res) ? ["all", "rooms", "zone"] : ["all", "rooms", "zone", "spot", "goto"];
+}
+
+/** Current fan and water settings used by the MC1808 cleaning services. */
+export function mc1808CleaningParams(hass: HomeAssistant, res: Resolved): { fan_speed: number; water_level: number } {
+  if (!isMc1808(hass, res)) return { fan_speed: 1, water_level: 3 };
+  const fanState = hass.states[res.global.get("select.cleaning_mode") ?? res.global.get("sensor.cleaning_mode") ?? ""]?.state;
+  const waterState = hass.states[res.global.get("select.water_level") ?? ""]?.state;
+  const fanNames: Record<string, number> = { Silent: 0, Standard: 1, Strong: 2, Turbo: 3 };
+  const fanNumeric = Number(fanState);
+  const fan = fanNames[String(fanState)] ?? fanNumeric;
+  const water = ({ Low: 1, Medium: 2, High: 3 } as Record<string, number>)[String(waterState)] ?? 3;
+  return { fan_speed: Number.isInteger(fan) && fan >= 0 && fan <= 3 ? fan : 1, water_level: water };
+}
 
 /** Vacuum states of a run under way: the robot keeps its map (floor) until it ends. */
 export const RUNNING = new Set(["cleaning", "returning", "paused"]);
@@ -100,16 +164,26 @@ export function resolve(hass: HomeAssistant, config: CardConfig): Resolved {
       if (!res.vacuum || better(hass, id, res.vacuum)) res.vacuum = id;
       continue;
     }
-    if (!tk) continue;
-    const key = `${domain}.${tk}`;
-    const room = domain !== "camera" ? ROOM_RE.exec(id) : null;
+
+    const room = domain !== "camera" && domain !== "image" ? ROOM_RE.exec(id) : null;
     if (room) {
       const rid = Number(room[1]);
       let map = res.rooms.get(rid);
       if (!map) res.rooms.set(rid, (map = new Map()));
-      if (!map.has(key) || better(hass, id, map.get(key)!)) map.set(key, id);
-    } else if (!res.global.has(key) || better(hass, id, res.global.get(key)!)) {
-      res.global.set(key, id);
+      const key = tk ? `${domain}.${tk}` : undefined;
+      if (key && (!map.has(key) || better(hass, id, map.get(key)!))) map.set(key, id);
+      continue;
+    }
+
+    const keys: string[] = [];
+    if (entry.platform === MC1808_DOMAIN) {
+      const suffix = mc1808Suffix(entry, id);
+      if (suffix) keys.push(`${domain}.${suffix}`, ...(MC1808_ALIASES[suffix] ?? []));
+    } else if (tk) {
+      keys.push(`${domain}.${tk}`);
+    }
+    for (const key of keys) {
+      if (!res.global.has(key) || better(hass, id, res.global.get(key)!)) res.global.set(key, id);
     }
   }
   if (!res.vacuum && config.entity) res.vacuum = config.entity;
@@ -120,7 +194,7 @@ export function resolve(hass: HomeAssistant, config: CardConfig): Resolved {
 /** First device of the integration with a vacuum entity, for the card picker. */
 export function firstDevice(hass: HomeAssistant): string | undefined {
   const entry = Object.values(hass.entities || {}).find(
-    (e) => e.platform === DOMAIN && e.entity_id.startsWith("vacuum.") && e.device_id,
+    (e) => SUPPORTED_DOMAINS.has(e.platform || "") && e.entity_id.startsWith("vacuum.") && e.device_id,
   );
   return entry?.device_id ?? undefined;
 }
@@ -154,7 +228,10 @@ export interface RoomInfo {
  */
 export function listRooms(hass: HomeAssistant, res: Resolved, fallback?: Array<{ id: number; name: string }>): RoomInfo[] {
   const attrs = (res.vacuum ? hass.states[res.vacuum]?.attributes : undefined) ?? {};
-  const byMap = attrs.rooms;
+  let byMap = attrs.rooms;
+  if (isMc1808(hass, res) && (!Array.isArray(byMap) || !byMap.length)) {
+    byMap = hass.states[res.global.get("image.map") ?? ""]?.attributes.rooms;
+  }
   let list: any[] | undefined;
   if (byMap && typeof byMap === "object" && !Array.isArray(byMap)) list = byMap[attrs.selected_map] ?? Object.values(byMap)[0];
   else if (Array.isArray(byMap)) list = byMap;

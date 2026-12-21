@@ -5,7 +5,7 @@
 // filtered to the dreame_vacuum integration: no entity ids to type. Options
 // equal to their default are left out of the YAML to keep it short.
 
-import { DOMAIN } from "./entities";
+import { DOMAIN, MC1808_DOMAIN } from "./entities";
 import { t } from "./localize";
 import { ALL_MODES, type CardConfig, type HomeAssistant, type Section } from "./types";
 
@@ -25,7 +25,7 @@ async function loadHaForm() {
 function schema(hass: HomeAssistant) {
   const modeOptions = ALL_MODES.map((m) => ({ value: m, label: t(hass, `mode.${m}`) }));
   return [
-    { name: "device_id", required: true, selector: { device: { filter: { integration: DOMAIN } } } },
+    { name: "device_id", required: true, selector: { device: { filter: [{ integration: DOMAIN }, { integration: MC1808_DOMAIN }] } } },
     {
       type: "grid",
       name: "",

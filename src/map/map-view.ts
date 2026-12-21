@@ -815,7 +815,10 @@ export class DreameCardMap extends LitElement {
 
   /** SVG of an image map: the integration's own rendering. */
   private _image(m: Extract<MapModel, { kind: "image" }>) {
-    return svg`<image href=${m.url} x="0" y="0" width=${m.width} height=${m.height}></image>`;
+    return svg`
+      <image href=${m.url} x="0" y="0" width=${m.width} height=${m.height}></image>
+      ${this.showPath && m.paths.length ? this._path(m.paths) : nothing}
+    `;
   }
 
   /** Scale for a marker of real radius `r` (content units) so it is at least `minPx` on screen. */

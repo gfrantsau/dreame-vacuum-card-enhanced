@@ -5,10 +5,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { affineFromCalibration, buildVectorMap, contentToMm, decodeMapPng, mmToContent, pathSvgD, roomAt, zoneAt, zoneFromContent, zoneFromCorners } from "../src/map/model";
+import { affineFromCalibration, buildImageMap, buildVectorMap, contentToMm, decodeMapPng, mmToContent, pathSvgD, roomAt, zoneAt, zoneFromContent, zoneFromCorners } from "../src/map/model";
 import { fitView, rotate, toScreen, toWorld, zoomAt } from "../src/map/viewport";
 
 const vector = buildVectorMap({ pixelSize: 5, layers: [], entities: [], metaData: { rotation: 270 } });
+
+function buildImageMapForTest(attrs: Record<string, any>) {
+  return buildImageMap(attrs, "http://example.test/map.png", 1000, 1000)!;
+}
 
 test("mm -> vector content -> mm round trip within the 10 mm grid", () => {
   for (const [x, y] of [[0, 0], [-498, -1], [1234, -5678], [-32000, 32000]]) {
@@ -120,4 +124,21 @@ test("decoded map puts the robot where the integration says", { skip: !png && "n
   assert.ok(Math.abs(x - pos.x) <= 10 && Math.abs(y - pos.y) <= 10, `robot ${x},${y} vs ${pos.x},${pos.y}`);
   // Every room's label point lies inside that room
   for (const s of model.segments) assert.equal(roomAt(model, s.mid[0], s.mid[1]), s.id, `room ${s.id}`);
+});
+
+test("image maps use MC1808 calibration, charger and movement trail", () => {
+  const model = buildImageMapForTest({
+    calibration_points: [
+      { vacuum: { x: 0, y: 0 }, map: { x: 100, y: 100 } },
+      { vacuum: { x: 1000, y: 0 }, map: { x: 200, y: 100 } },
+      { vacuum: { x: 0, y: 1000 }, map: { x: 100, y: 200 } },
+    ],
+    rooms: [{ id: 1, x0: 0, y0: 0, x1: 1000, y1: 1000, x: 500, y: 500 }],
+    vacuum_position: { x: 250, y: 500 },
+    charger: { x: 100, y: 200 },
+    movement_trail: [[0, 0], [100, 100], [200, 200]],
+  });
+  assert.deepEqual(model.charger, { x: 110, y: 120, angle: 0 });
+  assert.deepEqual(model.robot, { x: 125, y: 150, angle: 0 });
+  assert.deepEqual(model.paths, [[100, 100, 110, 110, 120, 120]]);
 });
