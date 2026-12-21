@@ -29,6 +29,7 @@ export class DreameCardDialog extends LitElement {
       :host {
         --ha-dialog-min-height: min(80vh, 720px);
         --ha-dialog-max-height: min(80vh, 720px);
+        --ha-dialog-width-lg: 512px;
       }
     }
 
