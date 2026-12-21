@@ -140,8 +140,13 @@ export class DreameCardMap extends LitElement {
   }
 
   disconnectedCallback() {
-    super.disconnectedCallback();
     this._ro?.disconnect();
+    this._ro = undefined;
+    this._pointers.clear();
+    this._gesture = undefined;
+    this._draft = undefined;
+    this._edit = undefined;
+    super.disconnectedCallback();
   }
 
   /** Total clockwise rotation: the map's own plus the configured one. */
