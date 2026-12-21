@@ -1012,6 +1012,41 @@ export const cardStyles = css`
     padding: 6px 8px;
     color-scheme: light dark;
   }
+  .time-button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+  .time-picker-dialog {
+    width: min(360px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border-radius: var(--ha-border-radius-lg, 12px);
+    background: var(--card-background-color, Canvas);
+    color: var(--primary-text-color);
+    box-shadow: var(--ha-box-shadow-l, 0 8px 32px rgba(0, 0, 0, 0.28));
+    font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
+    overflow: hidden;
+  }
+  .time-picker-dialog::backdrop { background: rgba(0, 0, 0, 0.32); backdrop-filter: blur(2px); }
+  .time-picker-content { display: flex; flex-direction: column; gap: var(--ha-space-4, 16px); padding: var(--ha-space-5, 20px); }
+  .time-picker-header { display: flex; align-items: baseline; gap: var(--ha-space-3, 12px); }
+  .time-picker-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ha-font-size-m, 16px); font-weight: var(--ha-font-weight-medium, 500); line-height: 24px; }
+  .time-picker-value { flex: none; color: var(--card-accent); font-size: var(--ha-font-size-xl, 20px); font-weight: var(--ha-font-weight-medium, 500); font-variant-numeric: tabular-nums; }
+  .time-picker-wheels { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 4px; }
+  .time-wheel-frame { position: relative; height: 220px; min-width: 0; }
+  .time-wheel { height: 220px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 88px 0; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+  .time-wheel::-webkit-scrollbar { display: none; }
+  .time-wheel-item { height: 44px; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; border-radius: var(--ha-border-radius-md, 8px); color: var(--secondary-text-color); font-size: 28px; font-variant-numeric: tabular-nums; line-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 100ms ease-in-out, background-color 100ms ease-in-out, font-size 100ms ease-in-out; }
+  .time-wheel-item.selected { color: var(--primary-text-color); background: color-mix(in srgb, var(--card-accent) 10%, transparent); font-size: 30px; font-weight: var(--ha-font-weight-medium, 500); }
+  .time-wheel-highlight { position: absolute; left: 0; right: 0; top: 88px; height: 44px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--card-accent) 28%, transparent); border-radius: var(--ha-border-radius-md, 8px); pointer-events: none; }
+  .time-wheel-fade { position: absolute; left: 0; right: 0; height: 72px; pointer-events: none; }
+  .time-wheel-fade-top { top: 0; background: linear-gradient(to bottom, var(--card-background-color, Canvas) 8%, transparent 100%); }
+  .time-wheel-fade-bottom { bottom: 0; background: linear-gradient(to top, var(--card-background-color, Canvas) 8%, transparent 100%); }
+  .time-picker-separator { color: var(--secondary-text-color); font-size: 28px; font-variant-numeric: tabular-nums; text-align: center; line-height: 44px; }
+  .time-picker-actions { display: flex; justify-content: flex-end; gap: var(--ha-space-2, 8px); }
+  .time-picker-cancel, .time-picker-confirm { min-height: 40px; padding: 0 16px; border-radius: var(--ha-border-radius-pill, 9999px); font-size: var(--ha-font-size-s, 12px); font-weight: var(--ha-font-weight-medium, 500); }
+  .time-picker-cancel { color: var(--primary-text-color); }
+  .time-picker-confirm { background: var(--card-accent); color: var(--text-primary-color, #fff); }
 
   /* text buttons */
   .text-button {

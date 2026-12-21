@@ -83,6 +83,12 @@ interface Alert {
   entity?: string;
   action?: { label: string; run: () => void };
 }
+interface TimePickerState {
+  id: string;
+  name: string;
+  hour: number;
+  minute: number;
+}
 
 export class DreameCard extends LitElement implements SheetHost {
   static styles = [cardStyles, menuStyles];
@@ -100,6 +106,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
   res: Resolved = { deviceName: "", global: new Map(), rooms: new Map(), all: [] };
   confirmation?: ConfirmationRequest;
+  timePicker?: TimePickerState;
   expanded = new Set<string>();
 
   private _config?: CardConfig;
@@ -195,6 +202,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this._remoteHalt(false);
     this._sheet = undefined;
     this.confirmation = undefined;
+    this.timePicker = undefined;
     this.expanded.clear();
     this._selected = [];
     this._zones = [];
@@ -414,6 +422,18 @@ export class DreameCard extends LitElement implements SheetHost {
     this._call("time", "set_value", { entity_id: id, time: value });
   }
 
+  /** Opens the custom DND time picker. */
+  openTimePicker(id: string, name: string) {
+    const current = (this.value(id) ?? this.st(id)?.state ?? "00:00").slice(0, 5);
+    const match = /^(\d{1,2}):(\d{2})$/.exec(current);
+    const hour = Math.min(23, Math.max(0, Number(match?.[1] ?? 0)));
+    const minute = Math.min(59, Math.max(0, Number(match?.[2] ?? 0)));
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>(".time-picker-dialog");
+    dialog?.close();
+    this.confirmation = undefined;
+    this.timePicker = { id, name, hour, minute };
+    this._requestUpdate();
+  }
   /** Opens Home Assistant's more-info dialog of the entity. */
   moreInfo(id: string) {
     this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
@@ -436,6 +456,84 @@ export class DreameCard extends LitElement implements SheetHost {
     if (confirmed) request?.action();
   }
 
+  private _updateTimeWheelSelection(wheel: HTMLElement, index: number) {
+    wheel.querySelectorAll<HTMLElement>(".time-wheel-item").forEach((item, i) => {
+      const selected = i === index;
+      item.classList.toggle("selected", selected);
+      item.setAttribute("aria-selected", selected ? "true" : "false");
+    });
+  }
+
+  private _timePickerScroll(unit: "hour" | "minute", ev: Event) {
+    const picker = this.timePicker;
+    const wheel = ev.currentTarget as HTMLElement;
+    if (!picker || !wheel) return;
+    const max = unit === "hour" ? 23 : 59;
+    const index = Math.min(max, Math.max(0, Math.round(wheel.scrollTop / 44)));
+    picker[unit] = index;
+    this._updateTimeWheelSelection(wheel, index);
+  }
+
+  private _timePickerSelect(unit: "hour" | "minute", index: number) {
+    const picker = this.timePicker;
+    if (!picker) return;
+    picker[unit] = index;
+    const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit="" + unit + ""]");
+    if (wheel) {
+      wheel.scrollTo({ top: index * 44, behavior: "smooth" });
+      this._updateTimeWheelSelection(wheel, index);
+    }
+  }
+
+  private _syncTimePickerWheels() {
+    const picker = this.timePicker;
+    if (!picker) return;
+    for (const [unit, value] of [["hour", picker.hour], ["minute", picker.minute]] as const) {
+      const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit="" + unit + ""]");
+      if (!wheel) continue;
+      wheel.scrollTop = value * 44;
+      this._updateTimeWheelSelection(wheel, value);
+    }
+  }
+
+  private _resolveTimePicker(confirmed: boolean) {
+    const picker = this.timePicker;
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>(".time-picker-dialog");
+    dialog?.close();
+    this.timePicker = undefined;
+    if (confirmed && picker) {
+      const hour = String(picker.hour).padStart(2, "0");
+      const minute = String(picker.minute).padStart(2, "0");
+      this.setTime(picker.id, `${hour}:${minute}:00`);
+    } else {
+      this._requestUpdate();
+    }
+  }
+
+  private _timeWheel(unit: "hour" | "minute", count: number, value: number, label: string) {
+    return html`<div class="time-wheel-frame">
+      <div
+        class="time-wheel"
+        data-unit=${unit}
+        role="listbox"
+        aria-label=${label}
+        @scroll=${(e: Event) => this._timePickerScroll(unit, e)}
+      >
+        ${Array.from({ length: count }, (_, i) => {
+          const text = String(i).padStart(2, "0");
+          return html`<div
+            class="time-wheel-item ${i === value ? "selected" : ""}"
+            role="option"
+            aria-selected=${i === value ? "true" : "false"}
+            @click=${() => this._timePickerSelect(unit, i)}
+          >${text}</div>`;
+        })}
+      </div>
+      <div class="time-wheel-highlight" aria-hidden="true"></div>
+      <div class="time-wheel-fade time-wheel-fade-top" aria-hidden="true"></div>
+      <div class="time-wheel-fade time-wheel-fade-bottom" aria-hidden="true"></div>
+    </div>`;
+  }
   /** Opens or closes an expandable item (room, history run). */
   toggleExpanded(key: string) {
     if (this.expanded.has(key)) this.expanded.delete(key);
@@ -738,15 +836,54 @@ export class DreameCard extends LitElement implements SheetHost {
               </div>
             </div>
           </dialog>`
+      ${this.timePicker
+        ? html`<dialog
+            class="time-picker-dialog"
+            aria-label=${this.timePicker.name}
+            @cancel=${(e: Event) => {
+              e.preventDefault();
+              this._resolveTimePicker(false);
+            }}
+            @click=${(e: MouseEvent) => {
+              if (e.target === e.currentTarget) this._resolveTimePicker(false);
+            }}
+          >
+            <div class="time-picker-content">
+              <div class="time-picker-header">
+                <strong class="time-picker-title">${this.timePicker.name}</strong>
+                <span class="time-picker-value">${String(this.timePicker.hour).padStart(2, "0")}:${String(this.timePicker.minute).padStart(2, "0")}</span>
+              </div>
+              <div class="time-picker-wheels">
+                ${this._timeWheel("hour", 24, this.timePicker.hour, "Hours")}
+                <span class="time-picker-separator" aria-hidden="true">:</span>
+                ${this._timeWheel("minute", 60, this.timePicker.minute, "Minutes")}
+              </div>
+              <div class="time-picker-actions">
+                <button type="button" class="time-picker-cancel" @click=${() => this._resolveTimePicker(false)}>
+                  ${this.t("common.cancel")}
+                </button>
+                <button type="button" class="time-picker-confirm" @click=${() => this._resolveTimePicker(true)}>
+                  ${this.t("common.confirm")}
+                </button>
+              </div>
+            </div>
+          </dialog>`
+        : nothing}
         : nothing}
     </ha-card>
   `;
   }
 
   protected updated() {
-    const dialog = this.renderRoot.querySelector<HTMLDialogElement>(".confirm-dialog");
-    if (this.confirmation && dialog && !dialog.open) {
-      dialog.showModal();
+    const confirmDialog = this.renderRoot.querySelector<HTMLDialogElement>(".confirm-dialog");
+    if (this.confirmation && confirmDialog && !confirmDialog.open) {
+      confirmDialog.showModal();
+    }
+
+    const timeDialog = this.renderRoot.querySelector<HTMLDialogElement>(".time-picker-dialog");
+    if (this.timePicker && timeDialog && !timeDialog.open) {
+      timeDialog.showModal();
+      this._syncTimePickerWheels();
     }
   }
 
@@ -1231,6 +1368,7 @@ export class DreameCard extends LitElement implements SheetHost {
     if (name !== "remote") this._remoteHalt(true);
     this._sheet = name;
     this.confirmation = undefined;
+    this.timePicker = undefined;
     this._requestUpdate();
 
     this.dispatchEvent(
@@ -1260,6 +1398,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this._remoteHalt(true);
     this._sheet = undefined;
     this.confirmation = undefined;
+    this.timePicker = undefined;
     this._requestUpdate();
   }
 }

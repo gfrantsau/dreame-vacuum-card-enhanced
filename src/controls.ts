@@ -39,6 +39,7 @@ export interface Host {
   stepNumber(id: string, value: number): void;
   press(id: string): void;
   setTime(id: string, value: string): void;
+  openTimePicker(id: string, name: string): void;
   moreInfo(id: string): void;
   /** Pending confirmation popup, if any. */
   confirmation?: ConfirmationRequest;
@@ -185,25 +186,18 @@ function runButton(host: Host, st: HassEntity, name: string) {
   </button>`;
 }
 
-const TIME_OPTIONS = Array.from({ length: 24 * 60 }, (_, minute) => {
-  const hour = String(Math.floor(minute / 60)).padStart(2, "0");
-  const min = String(minute % 60).padStart(2, "0");
-  return `${hour}:${min}`;
-});
-
-/** Time input (HH:MM), sent as HH:MM:00. DND uses a select so iOS cannot clear it with Reset. */
+/** Time input (HH:MM), sent as HH:MM:SS. DND opens a custom wheel picker to avoid the iOS Reset control. */
 function timeInput(host: Host, st: HassEntity, name: string) {
   const v = (host.value(st.entity_id) ?? st.state).slice(0, 5);
   const isDnd = /_dnd_(start|end)$/.test(st.entity_id);
   if (isDnd) {
-    return html`<select
-      class="time"
+    return html`<button
+      type="button"
+      class="time time-button"
       aria-label=${name}
-      .value=${v}
-      @change=${(e: Event) => host.setTime(st.entity_id, `${(e.target as HTMLSelectElement).value}:00`)}
-    >
-      ${TIME_OPTIONS.map((option) => html`<option value=${option}>${option}</option>`)}
-    </select>`;
+      aria-haspopup="dialog"
+      @click=${() => host.openTimePicker(st.entity_id, name)}
+    >${v}</button>`;
   }
   return html`<input
     class="time"
@@ -213,3 +207,4 @@ function timeInput(host: Host, st: HassEntity, name: string) {
     @change=${(e: Event) => host.setTime(st.entity_id, `${(e.target as HTMLInputElement).value}:00`)}
   />`;
 }
+
