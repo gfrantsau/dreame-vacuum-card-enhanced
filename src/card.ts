@@ -91,11 +91,6 @@ const NONE: never[] = [];
 const MAP_BOTTOM_BAND = 48;
 const DEBOUNCE_MS = 700;
 
-const isIOSWebView = () =>
-  typeof navigator !== "undefined" &&
-  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
-
 /** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
 function batteryIcon(level: number, charging: boolean): string {
   if (!Number.isFinite(level)) return "mdi:battery-unknown";
@@ -159,23 +154,6 @@ export class DreameCard extends LitElement implements SheetHost {
   private _stripRoom?: string;
   /** Sheet shown at the last render, to react when the user switches to another one. */
   private _shownSheet?: SheetName;
-  /** Scroll position captured before opening an iOS in-document sheet. */
-  private _iosPendingScroll?: { x: number; y: number };
-  /** Cleans up visualViewport listeners while the iOS sheet is closed. */
-  private _iosViewportCleanup?: () => void;
-  /** Scroll position captured before a native dialog is opened. */
-  private _pendingDialogScroll?: { x: number; y: number };
-  /** Saved page scroll state while a sheet is open. */
-  private _windowScrollLock?: {
-    x: number;
-    y: number;
-    htmlOverflow: string;
-    bodyOverflow: string;
-    htmlOverscrollBehavior: string;
-    bodyOverscrollBehavior: string;
-    onScroll: () => void;
-  };
-
   // ---------------------------------------------------------------- config and hass
 
   /** Validates and stores the YAML config. */
@@ -260,8 +238,6 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Stops map downloads and pending number changes when the card leaves the page. */
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._unlockWindowScroll();
-    this._stopIOSViewportTracking();
     document.removeEventListener("visibilitychange", this._onVisibility);
     this._remoteHalt(true);
     this._loader.dispose();
@@ -1183,140 +1159,23 @@ export class DreameCard extends LitElement implements SheetHost {
 
   // ---------------------------------------------------------------- dialog
 
-  /** Prevents the dashboard from scrolling behind a native dialog on non-iOS clients. */
-  private _lockWindowScroll(position = this._pendingDialogScroll ?? { x: window.scrollX, y: window.scrollY }) {
-    if (this._windowScrollLock) return;
-    const html = document.documentElement;
-    const body = document.body;
-    const { x, y } = position;
-    const onScroll = () => {
-      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
-    };
-    this._pendingDialogScroll = undefined;
-    this._windowScrollLock = {
-      x,
-      y,
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      htmlOverscrollBehavior: html.style.overscrollBehavior,
-      bodyOverscrollBehavior: body.style.overscrollBehavior,
-      onScroll,
-    };
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    html.style.overscrollBehavior = "none";
-    body.style.overscrollBehavior = "none";
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    requestAnimationFrame(onScroll);
-  }
-  /** Restores Home Assistant's page scrolling after the sheet closes. */
-  private _unlockWindowScroll() {
-    const lock = this._windowScrollLock;
-    if (!lock) return;
-    window.removeEventListener("scroll", lock.onScroll);
-    document.documentElement.style.overflow = lock.htmlOverflow;
-    document.body.style.overflow = lock.bodyOverflow;
-    document.documentElement.style.overscrollBehavior = lock.htmlOverscrollBehavior;
-    document.body.style.overscrollBehavior = lock.bodyOverscrollBehavior;
-    this._windowScrollLock = undefined;
-    window.scrollTo(lock.x, lock.y);
-  }
-
-  /** Tracks the iOS visual viewport while the fixed sheet is open. */
-  private _startIOSViewportTracking() {
-    if (this._iosViewportCleanup || !window.visualViewport) return;
-    const viewport = window.visualViewport;
-    const sync = () => this._syncIOSViewport();
-    viewport.addEventListener("resize", sync);
-    viewport.addEventListener("scroll", sync);
-    window.addEventListener("orientationchange", sync);
-    this._iosViewportCleanup = () => {
-      viewport.removeEventListener("resize", sync);
-      viewport.removeEventListener("scroll", sync);
-      window.removeEventListener("orientationchange", sync);
-      this._iosViewportCleanup = undefined;
-    };
-    sync();
-  }
-
-  /** Stops iOS visual viewport tracking when the sheet closes. */
-  private _stopIOSViewportTracking() {
-    this._iosViewportCleanup?.();
-  }
-
-  /** Keeps the iOS backdrop aligned with the actual visual viewport. */
-  private _syncIOSViewport() {
-    const viewport = window.visualViewport;
-    const backdrop = this.renderRoot.querySelector<HTMLElement>(".ios-dialog-backdrop");
-    if (!viewport || !backdrop) return;
-    backdrop.style.top = `${viewport.offsetTop}px`;
-    backdrop.style.left = `${viewport.offsetLeft}px`;
-    backdrop.style.width = `${viewport.width}px`;
-    backdrop.style.height = `${viewport.height}px`;
-  }
-
-  /** Opens a sheet, capturing the page position before the iOS fixed layer is rendered. */
+  /** Opens a sheet and closes any pending confirmation or option menu. */
   private _openSheet(name: SheetName) {
     this._options.close();
     if (name !== "remote") this._remoteHalt(true);
-    if (!this._sheet) {
-      if (isIOSWebView()) this._iosPendingScroll = { x: window.scrollX, y: window.scrollY };
-      else this._pendingDialogScroll = { x: window.scrollX, y: window.scrollY };
-    }
     this._sheet = name;
     this.confirming = undefined;
     this.requestUpdate();
   }
 
-  /** Closes the sheet dialog and restores the page scroll state. */
+  /** Closes the current sheet. The Home Assistant dialog restores the page state. */
   private _closeSheet() {
     this._options.close();
     this._remoteHalt(true);
-    this._unlockWindowScroll();
-    this._stopIOSViewportTracking();
-    this._pendingDialogScroll = undefined;
-    this._iosPendingScroll = undefined;
     this._sheet = undefined;
     this.confirming = undefined;
     this.requestUpdate();
   }
-
-  /** Opens or closes the native dialog for desktop clients. iOS renders a fixed sheet directly. */
-  protected updated() {
-    this._scrollStripToCurrent();
-    this._onSheetSwitched();
-    this.renderRoot.querySelectorAll(".map-rooms").forEach(updateFade);
-    if (isIOSWebView()) {
-      if (this._sheet) {
-        this._startIOSViewportTracking();
-        this._syncIOSViewport();
-        const position = this._iosPendingScroll;
-        if (position) {
-          this._iosPendingScroll = undefined;
-          requestAnimationFrame(() => {
-            window.scrollTo(position.x, position.y);
-            requestAnimationFrame(() => window.scrollTo(position.x, position.y));
-          });
-        }
-      } else {
-        this._stopIOSViewportTracking();
-      }
-      return;
-    }
-    const dialog = this.renderRoot.querySelector("dialog");
-    if (dialog) {
-      dialog.style.colorScheme = this._hass?.themes?.darkMode ? "dark" : "light";
-      if (this._sheet && !dialog.open) {
-        dialog.showModal();
-        this._lockWindowScroll();
-      } else if (!this._sheet && dialog.open) {
-        dialog.close();
-        this._unlockWindowScroll();
-      }
-    }
-  }
-
   /** Option list of the open select, styled like Home Assistant's menus. */
   private _selectMenu() {
     const id = this.menuFor;
@@ -1339,7 +1198,7 @@ export class DreameCard extends LitElement implements SheetHost {
     return this._options.render(items, "listbox", id ? this.label(id) : "");
   }
 
-  /** The sheet dialog. iOS uses a fixed in-document sheet because native dialogs are unreliable in WKWebView. */
+  /** Renders Home Assistant's native adaptive dialog so the platform owns modal, focus, and iOS behavior. */
   private _dialog() {
     const name = this._sheet;
     if (!name) return nothing;
@@ -1355,41 +1214,24 @@ export class DreameCard extends LitElement implements SheetHost {
       }
     })();
 
-    const body = html`
-      <div class="dialog-header">
-        <h2 class="dialog-title" id="sheet-title">${this.t(`sheet.${name}` as StringKey)}</h2>
-        <button class="icon-button" aria-label=${this.t("sheet.close")} @click=${() => this._closeSheet()}>
-          <ha-icon icon="mdi:close"></ha-icon>
-        </button>
-      </div>
-      ${name === "remote"
-        ? nothing
-        : html`<div class="dialog-tabs" role="tablist">
-            ${SHEETS.map((s) => html`<button class="chip" role="tab" aria-selected=${s.name === name ? "true" : "false"} aria-pressed=${s.name === name ? "true" : "false"} @click=${() => this._openSheet(s.name)}>
-              <ha-icon icon=${s.icon}></ha-icon><span>${this.t(`sheet.${s.name}` as StringKey)}</span>
-            </button>`)}
-          </div>`}
-      <div class="dialog-content">${content}</div>
-      ${this._selectMenu()}
-    `;
-
-    if (isIOSWebView()) {
-      return html`<div class="ios-dialog-backdrop"
-        @click=${(e: Event) => e.target === e.currentTarget && Date.now() - this._options.closedAt > 300 && this._closeSheet()}
+    return html`
+      <ha-adaptive-dialog
+        .open=${true}
+        .headerTitle=${this.t(`sheet.${name}` as StringKey)}
+        width="large"
+        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;"
+        @closed=${() => this._sheet === name && this._closeSheet()}
       >
-        <div class=${name !== "remote" ? "ios-dialog tabbed" : "ios-dialog"} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-          ${body}
-        </div>
-      </div>`;
-    }
-
-    return html`<dialog
-      class=${name !== "remote" ? "tabbed" : ""}
-      aria-labelledby="sheet-title"
-      @close=${() => this._sheet && this._closeSheet()}
-      @click=${(e: Event) => e.target === e.currentTarget && Date.now() - this._options.closedAt > 300 && this._closeSheet()}
-    >
-      ${body}
-    </dialog>`;
+        ${name === "remote"
+          ? nothing
+          : html`<div class="dialog-tabs" role="tablist">
+              ${SHEETS.map((s) => html`<button class="chip" role="tab" aria-selected=${s.name === name ? "true" : "false"} aria-pressed=${s.name === name ? "true" : "false"} @click=${() => this._openSheet(s.name)}>
+                <ha-icon icon=${s.icon}></ha-icon><span>${this.t(`sheet.${s.name}` as StringKey)}</span>
+              </button>`)}
+            </div>`}
+        <div class="dialog-content">${content}</div>
+      </ha-adaptive-dialog>
+    `;
   }
+
 }
