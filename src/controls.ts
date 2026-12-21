@@ -12,7 +12,6 @@ import { html, nothing, type TemplateResult } from "lit";
 import { hasValue, isUsable, type Resolved } from "./entities";
 import type { HassEntity, HomeAssistant } from "./types";
 import type { StringKey } from "./localize";
-import { HAS_POPOVER } from "./popover";
 
 /** What a row needs from the card. */
 export interface Host {
@@ -39,12 +38,6 @@ export interface Host {
   /** Entity id whose button waits for a confirmation, if any. */
   confirming?: string;
   confirm(id: string | undefined): void;
-  /** Opens the option menu of a select under `anchor` (a second call on the same select closes it). */
-  openMenu(id: string, anchor: HTMLElement, keyboard: boolean): void;
-  /** Entity id of the select whose menu is open, if any. */
-  menuFor?: string;
-  /** Render native selects while the controls are inside a root-level modal. */
-  preferNativeSelects?: boolean;
 }
 
 export { HAS_POPOVER } from "./popover";
@@ -121,19 +114,6 @@ export function anyRow(host: Host, keys: string[]): boolean {
 export function selectPill(host: Host, st: HassEntity, name: string, cls = "pill") {
   const current = host.value(st.entity_id) ?? st.state;
   const options: string[] = st.attributes.options ?? [];
-  if (HAS_POPOVER && !host.preferNativeSelects) {
-    const open = host.menuFor === st.entity_id;
-    return html`<button
-      class="${cls}"
-      aria-haspopup="listbox"
-      aria-expanded=${open ? "true" : "false"}
-      aria-label=${`${name}: ${host.fmt(st, current)}`}
-      @click=${(e: MouseEvent) => host.openMenu(st.entity_id, e.currentTarget as HTMLElement, e.detail === 0)}
-    >
-      <span class="pill-value">${host.fmt(st, current)}</span>
-      <ha-icon class="pill-chevron" icon=${open ? "mdi:menu-up" : "mdi:menu-down"}></ha-icon>
-    </button>`;
-  }
   return html`<label class="${cls}">
     <span class="pill-value">${host.fmt(st, current)}</span>
     <ha-icon class="pill-chevron" icon="mdi:menu-down"></ha-icon>
