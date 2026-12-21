@@ -186,25 +186,24 @@ function runButton(host: Host, st: HassEntity, name: string) {
   </button>`;
 }
 
-/** Time input (HH:MM), sent as HH:MM:SS. DND opens a custom wheel picker to avoid the iOS Reset control. */
+/** Time input (HH:MM), sent as HH:MM:SS. */
 function timeInput(host: Host, st: HassEntity, name: string) {
   const v = (host.value(st.entity_id) ?? st.state).slice(0, 5);
-  const isDnd = /_dnd_(start|end)$/.test(st.entity_id);
-  if (isDnd) {
-    return html`<button
-      type="button"
-      class="time time-button"
-      aria-label=${name}
-      aria-haspopup="dialog"
-      @click=${() => host.openTimePicker(st.entity_id, name)}
-    >${v}</button>`;
-  }
   return html`<input
     class="time"
     type="time"
     aria-label=${name}
     .value=${v}
-    @change=${(e: Event) => host.setTime(st.entity_id, `${(e.target as HTMLInputElement).value}:00`)}
+    step="60"
+    @change=${(e: Event) => {
+      const input = e.target as HTMLInputElement;
+      const value = input.value;
+      if (value) {
+        host.setTime(st.entity_id, `${value}:00`);
+      } else {
+        input.value = v;
+      }
+    }}
   />`;
 }
 
