@@ -1057,45 +1057,52 @@ export const cardStyles = css`
   a.text-button {
     text-decoration: none;
   }
-  .text-button.strong {
-    background: var(--card-accent);
-    color: var(--text-primary-color, #fff);
+  .confirm-dialog {
+    width: min(360px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border-radius: var(--ha-border-radius-lg, 12px);
+    background: var(--card-background-color, Canvas);
+    color: var(--primary-text-color);
+    box-shadow: var(--ha-box-shadow-l, 0 8px 32px rgba(0, 0, 0, 0.28));
+    font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
   }
-  .text-button.danger {
-    background: var(--error-color, #db4437);
-    color: var(--text-primary-color, #fff);
+  .confirm-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(2px);
   }
-  .action-tile.confirming {
-    border-color: var(--error-color, #db4437);
-    color: var(--error-color, #db4437);
-    justify-content: center;
-    align-items: stretch;
-    gap: 4px;
+  .confirm-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ha-space-5, 20px);
+    padding: var(--ha-space-6, 24px);
   }
-  .action-confirm-label {
+  .confirm-dialog-title {
+    font-size: var(--ha-font-size-m, 16px);
+    font-weight: var(--ha-font-weight-medium, 500);
+    line-height: 24px;
+  }
+  .confirm-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--ha-space-2, 8px);
+  }
+  .confirm-dialog-cancel,
+  .confirm-dialog-confirm {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: var(--ha-border-radius-pill, 9999px);
     font-size: var(--ha-font-size-s, 12px);
     font-weight: var(--ha-font-weight-medium, 500);
-    color: var(--error-color, #db4437);
   }
-  .action-confirm {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
-    position: relative;
+  .confirm-dialog-cancel {
+    color: var(--primary-text-color);
   }
-  .confirm,
-  .confirm-line {
-    display: flex;
-    align-items: center;
-    gap: var(--ha-space-1, 4px);
-  }
-  .confirm-line {
-    flex-wrap: wrap;
-    font-size: var(--ha-font-size-s, 12px);
-  }
-  .confirm-line span {
-    flex: 1;
+  .confirm-dialog-confirm {
+    background: var(--error-color, #db4437);
+    color: var(--text-primary-color, #fff);
   }
 
   /* progress bar */
