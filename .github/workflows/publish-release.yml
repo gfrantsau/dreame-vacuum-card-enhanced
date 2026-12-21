@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+      - name: Compare generated bundle with committed dist
+        run: git diff --exit-code -- dist/dreame-vacuum-card.js
+
       - name: Read version
         id: version
         shell: bash
