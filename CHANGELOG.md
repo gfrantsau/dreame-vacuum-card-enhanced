@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.16] - 2026-12-21
+
+### Fixes
+- **Fullscreen modal**: replace the native Home Assistant dialog with a root-level fixed sheet that always occupies the full viewport, regardless of content height.
+- **Lovelace scroll stability**: the modal no longer enters the browser's native dialog top layer, so opening it does not change the dashboard scroll position.
+- **iPhone interaction**: keep the modal outside the card shadow root while using ordinary DOM controls, avoiding native dialog hit-testing issues in the Companion App.
+
+[0.1.16]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.16
+
 ## [0.1.15] - 2026-12-21
 
 ### Fixes
