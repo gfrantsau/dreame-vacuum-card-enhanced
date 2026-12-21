@@ -1055,7 +1055,7 @@ export class DreameCard extends LitElement implements SheetHost {
           ${this._targetTools("map-tools")}
           ${strip !== nothing ? strip : hint ? html`<div class="map-hint">${hint}</div>` : nothing}
         </div>
-        ${model.kind === "image" ? html`<div class="map-note">${this.t("map.static_hint")}</div>` : nothing}`;
+`;
     }
     const hasCamera = !!this.eid("camera.map_data") || !!this.eid("camera.map");
     const loading = this._loader.loading || !!this._imageLoading;
@@ -1063,7 +1063,7 @@ export class DreameCard extends LitElement implements SheetHost {
       ? html`<div class="map-wrap"><div class="map-placeholder">
           <ha-icon icon=${loading ? "mdi:map-clock-outline" : "mdi:map-marker-off-outline"}></ha-icon>
           <span>${this.t(loading ? "map.loading" : "map.unavailable")}</span>
-          ${!loading && !this.eid("camera.map_data") ? html`<span>${this.t("map.static_hint")}</span>` : nothing}
+
         </div></div>`
       : nothing;
     return html`${placeholder}${this._roomChips("chips")}`;
