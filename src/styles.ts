@@ -29,6 +29,7 @@ export const cardStyles = css`
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
     color: var(--primary-text-color);
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior: contain;
   }
   button {
     font: inherit;
