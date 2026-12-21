@@ -91,6 +91,11 @@ const NONE: never[] = [];
 const MAP_BOTTOM_BAND = 48;
 const DEBOUNCE_MS = 700;
 
+const isIOSWebView = () =>
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
 /** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
 function batteryIcon(level: number, charging: boolean): string {
   if (!Number.isFinite(level)) return "mdi:battery-unknown";
@@ -154,6 +159,8 @@ export class DreameCard extends LitElement implements SheetHost {
   private _stripRoom?: string;
   /** Sheet shown at the last render, to react when the user switches to another one. */
   private _shownSheet?: SheetName;
+  /** Scroll position captured before a native dialog is opened. */
+  private _pendingDialogScroll?: { x: number; y: number };
   /** Saved page scroll state while a sheet is open. */
   private _windowScrollLock?: {
     x: number;
@@ -1171,16 +1178,16 @@ export class DreameCard extends LitElement implements SheetHost {
 
   // ---------------------------------------------------------------- dialog
 
-  /** Prevents Home Assistant's top-level dashboard from scrolling behind the sheet. */
-  private _lockWindowScroll() {
+  /** Prevents the dashboard from scrolling behind a native dialog on non-iOS clients. */
+  private _lockWindowScroll(position = this._pendingDialogScroll ?? { x: window.scrollX, y: window.scrollY }) {
     if (this._windowScrollLock) return;
     const html = document.documentElement;
     const body = document.body;
-    const x = window.scrollX;
-    const y = window.scrollY;
+    const { x, y } = position;
     const onScroll = () => {
       if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
     };
+    this._pendingDialogScroll = undefined;
     this._windowScrollLock = {
       x,
       y,
@@ -1196,8 +1203,8 @@ export class DreameCard extends LitElement implements SheetHost {
     body.style.overscrollBehavior = "none";
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
+    requestAnimationFrame(onScroll);
   }
-
   /** Restores Home Assistant's page scrolling after the sheet closes. */
   private _unlockWindowScroll() {
     const lock = this._windowScrollLock;
@@ -1215,6 +1222,9 @@ export class DreameCard extends LitElement implements SheetHost {
   private _openSheet(name: SheetName) {
     this._options.close();
     if (name !== "remote") this._remoteHalt(true);
+    if (!this._sheet && !isIOSWebView()) {
+      this._pendingDialogScroll = { x: window.scrollX, y: window.scrollY };
+    }
     this._sheet = name;
     this.confirming = undefined;
     this.requestUpdate();
@@ -1225,6 +1235,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this._options.close();
     this._remoteHalt(true);
     this._unlockWindowScroll();
+    this._pendingDialogScroll = undefined;
     this._sheet = undefined;
     this.confirming = undefined;
     this.requestUpdate();
