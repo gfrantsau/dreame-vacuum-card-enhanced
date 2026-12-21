@@ -365,48 +365,6 @@ export const cardStyles = css`
     padding-right: 12px;
     cursor: default;
   }
-  .passes-control {
-    min-width: 76px;
-    height: 36px;
-    padding: 0 13px 0 11px;
-    gap: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.34);
-    border-radius: 9999px;
-    background: rgba(7, 11, 18, 0.94);
-    color: #fff;
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--card-accent) 72%, transparent),
-      0 0 0 4px color-mix(in srgb, var(--card-accent) 20%, transparent),
-      0 0 16px color-mix(in srgb, var(--card-accent) 38%, transparent),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      0 5px 16px rgba(0, 0, 0, 0.34);
-    font-weight: var(--ha-font-weight-medium, 500);
-    letter-spacing: 0.1px;
-    -webkit-backdrop-filter: blur(10px) saturate(115%);
-    backdrop-filter: blur(10px) saturate(115%);
-  }
-  .passes-control ha-icon {
-    flex: none;
-    color: rgba(255, 255, 255, 0.96);
-    --mdc-icon-size: 19px;
-  }
-  .passes-control > span {
-    color: #fff;
-    font-variant-numeric: tabular-nums;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .passes-control:hover {
-      background: rgba(12, 17, 25, 0.98);
-      border-color: rgba(255, 255, 255, 0.46);
-      box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--card-accent) 82%, transparent),
-        0 0 0 5px color-mix(in srgb, var(--card-accent) 24%, transparent),
-        0 0 20px color-mix(in srgb, var(--card-accent) 44%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        0 6px 18px rgba(0, 0, 0, 0.38);
-    }
-  }
-
   .chip.floor .chip-value {
     min-width: 0;
     overflow: hidden;

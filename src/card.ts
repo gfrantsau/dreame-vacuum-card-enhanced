@@ -1195,7 +1195,7 @@ export class DreameCard extends LitElement implements SheetHost {
     return html`<div class=${cls}>
       ${floor}
       ${targeted
-        ? html`<button class="chip passes-control" aria-label=${passes} title=${passes} @click=${() => { this._repeats = (this._repeats % 3) + 1; this._requestUpdate(); }}>
+        ? html`<button class="chip" aria-label=${passes} title=${passes} @click=${() => { this._repeats = (this._repeats % 3) + 1; this._requestUpdate(); }}>
             <ha-icon icon="mdi:repeat"></ha-icon><span>×${this._repeats}</span>
           </button>`
         : nothing}
