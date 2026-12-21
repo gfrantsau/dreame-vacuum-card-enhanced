@@ -799,6 +799,7 @@ export const cardStyles = css`
     padding: var(--ha-space-4, 16px);
     overflow: hidden;
     overscroll-behavior: none;
+    touch-action: none;
     background: rgba(0, 0, 0, 0.48);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
@@ -819,6 +820,7 @@ export const cardStyles = css`
     box-shadow: var(--ha-box-shadow-l, 0 16px 32px -6px rgba(0, 0, 0, 0.2));
     overflow: hidden;
     overscroll-behavior: contain;
+    touch-action: manipulation;
     animation: dialog-in var(--ha-animation-duration-normal, 250ms) ease-out;
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
     -webkit-font-smoothing: antialiased;
