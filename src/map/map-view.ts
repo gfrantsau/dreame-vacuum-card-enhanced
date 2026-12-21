@@ -25,9 +25,12 @@ import type { RoomInfo } from "../entities";
 const ROOM_COLORS = [
   "#f0b27a", "#85c1e9", "#d98880", "#3498db", "#cd6155", "#f39c12",
   "#58d68d", "#f5b041", "#fcd451", "#48c9b0", "#5499c7", "#85c1e9",
-  "#f5b041", "#52be80", "#48c9b0", "#a569bd",
+  "#f5b041", "#52be80", "#48c9b0", "#a569bd", "#f0b27a", "#85c1e9",
+  "#d98880", "#3498db", "#cd6155", "#f39c12", "#58d68d", "#f5b041",
+  "#fcd451", "#48c9b0", "#5499c7", "#85c1e9", "#f5b041", "#52be80",
+  "#48c9b0", "#a569bd",
 ];
-/** Stable room palette matching the MC1808 reference card. */
+/** Stable room palette matching the full MC1808 reference sequence. */
 export const roomColor = (id: number) => ROOM_COLORS[(Math.abs(id) - 1 + ROOM_COLORS.length) % ROOM_COLORS.length];
 
 const MAX_ZOOM = 8;
@@ -449,8 +452,8 @@ export class DreameCardMap extends LitElement {
       touch-action: pan-y;
       border-radius: var(--ha-border-radius-lg, 12px);
       --map-accent: var(--card-accent, var(--primary-color));
-      background: linear-gradient(160deg, rgb(15, 21, 35) 0%, rgb(27, 37, 60) 100%);
-      box-shadow: inset 0 0 0 1px rgba(74, 100, 146, 0.16);
+      background: linear-gradient(160deg, #0b1020 0%, #121a2c 60%, #0d1424 100%);
+      box-shadow: inset 0 0 0 1px rgba(76, 141, 255, 0.16), 0 10px 30px -18px rgba(0, 0, 0, 0.82);
     }
     :host([interactive]) {
       touch-action: none;
@@ -464,23 +467,23 @@ export class DreameCardMap extends LitElement {
     }
     .floor {
       fill: url(#floor-gradient);
-      opacity: 0.98;
+      opacity: 1;
     }
     .floor-grid {
       fill: url(#floor-grid);
-      opacity: 0.42;
+      opacity: 0.24;
       pointer-events: none;
     }
     .walls {
       fill: #a8c4e8;
-      opacity: 0.82;
+      opacity: 0.76;
     }
     .room {
       fill: var(--room-color);
-      fill-opacity: 0.23;
-      stroke: var(--room-color);
-      stroke-opacity: 0.46;
-      stroke-width: 0.85;
+      fill-opacity: 0.20;
+      stroke: #a8c4e8;
+      stroke-opacity: 0.55;
+      stroke-width: 0.72;
       vector-effect: non-scaling-stroke;
       transition: fill-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out,
         stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
@@ -488,28 +491,29 @@ export class DreameCardMap extends LitElement {
     .room-glow {
       fill: none;
       stroke: var(--room-color);
-      stroke-width: 1.8;
-      stroke-opacity: 0.48;
+      stroke-width: 3.2;
+      stroke-opacity: 0.18;
       vector-effect: non-scaling-stroke;
-      filter: drop-shadow(0 0 4px var(--room-color));
+      filter: blur(3px);
       pointer-events: none;
       transition: stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
     }
     :host([mode="rooms"]) .room {
-      fill-opacity: 0.11;
-      stroke-opacity: 0.32;
+      fill-opacity: 0.30;
+      stroke-opacity: 0.62;
     }
     :host([mode="rooms"]) .room-glow {
-      stroke-opacity: 0.34;
+      stroke-opacity: 0.24;
     }
     :host([mode="rooms"]) .room.selected,
     .room.selected {
-      fill-opacity: 0.68;
-      stroke-opacity: 0.78;
+      fill-opacity: 0.62;
+      stroke: #dce9fb;
+      stroke-opacity: 0.86;
     }
     :host([mode="rooms"]) .room.selected + .room-glow,
     .room.selected + .room-glow {
-      stroke-opacity: 0.92;
+      stroke-opacity: 0.46;
     }
     .room.hidden-room {
       opacity: 0.08;
@@ -821,11 +825,12 @@ export class DreameCardMap extends LitElement {
     return svg`
       <defs>
         <linearGradient id="floor-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#0f1523"></stop>
-          <stop offset="100%" stop-color="#1b253c"></stop>
+          <stop offset="0%" stop-color="#0b1020"></stop>
+          <stop offset="60%" stop-color="#121a2c"></stop>
+          <stop offset="100%" stop-color="#0d1424"></stop>
         </linearGradient>
-        <pattern id="floor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(74,100,146,0.30)" stroke-width="1"></path>
+        <pattern id="floor-grid" width="22" height="22" patternUnits="userSpaceOnUse">
+          <path d="M 22 0 L 0 0 0 22" fill="none" stroke="rgba(74,100,146,0.18)" stroke-width="0.8"></path>
         </pattern>
       </defs>
       <g transform="scale(${ps})" shape-rendering="crispEdges">
