@@ -456,11 +456,14 @@ export function historyRunsWithMaps(
     const pic = pictures[index];
     if (!pic) return;
     const status = getStatus(pic);
+    if (status === "loading") {
+      pending = true;
+      return;
+    }
     if (status === "valid") visible.push({ run, pic });
-    else if (status === "loading") pending = true;
   });
 
-  return { runs: visible, pending };
+  return { runs: pending ? [] : visible, pending };
 }
 
 export function historySheet(host: SheetHost) {
