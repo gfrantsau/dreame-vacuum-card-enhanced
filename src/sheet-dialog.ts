@@ -1,5 +1,4 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
-import { property } from "lit/decorators.js";
 import {
   SHEETS,
   cleaningSheet,
@@ -52,8 +51,17 @@ export class DreameCardDialog extends LitElement {
     }
   `];
 
-  @property({ attribute: false })
-  public params?: DreameCardDialogParams;
+  private _params?: DreameCardDialogParams;
+
+  public get params(): DreameCardDialogParams | undefined {
+    return this._params;
+  }
+
+  public set params(value: DreameCardDialogParams | undefined) {
+    const old = this._params;
+    this._params = value;
+    this.requestUpdate("params", old);
+  }
 
   public dialogNext = true as const;
 
