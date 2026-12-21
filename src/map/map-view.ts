@@ -947,9 +947,141 @@ export class DreameCardMap extends LitElement {
       )}`;
   }
 
-  /** SVG of an image map: the integration's own rendering. */
+  /** Rebuilds the image map from room/floor/path masks, matching the MC1808 reference renderer. */
+  private async _ensureRaster() {
+    const model = this.model;
+    if (!model || model.kind !== "image") return;
+    const key = model.url + "|" + this.rooms.map((r) => r.id).join(",");
+    if (this._raster?.key === key || this._rasterLoading === key) return;
+    this._rasterLoading = key;
+    const image = new Image();
+    image.onload = () => {
+      if (this._rasterLoading !== key) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) { this._rasterLoading = undefined; return; }
+      ctx.drawImage(image, 0, 0);
+      let source: ImageData;
+      try { source = ctx.getImageData(0, 0, canvas.width, canvas.height); }
+      catch { this._rasterLoading = undefined; return; }
+      const floor = new Uint8Array(canvas.width * canvas.height);
+      const owner = new Int16Array(canvas.width * canvas.height).fill(-1);
+      const path = new Uint8Array(canvas.width * canvas.height);
+      const colorToRoom = new Map<number, number>();
+      this.rooms.forEach((room, idx) => {
+        const color = roomColor(room.id);
+        colorToRoom.set(packedRgb(
+          Number.parseInt(color.slice(1, 3), 16),
+          Number.parseInt(color.slice(3, 5), 16),
+          Number.parseInt(color.slice(5, 7), 16),
+        ), idx);
+      });
+      const { data } = source;
+      let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+      for (let i = 0; i < canvas.width * canvas.height; i++) {
+        const p = i * 4;
+        if (data[p + 3] < 24) continue;
+        const r = data[p], g = data[p + 1], b = data[p + 2];
+        if (nearRgb(r, g, b, MAP_OUTSIDE, 10)) continue;
+        floor[i] = 1;
+        const roomIndex = colorToRoom.get(packedRgb(r, g, b));
+        if (roomIndex !== undefined) owner[i] = roomIndex;
+        if (nearRgb(r, g, b, MAP_PATH_COLOR, MAP_PATH_TOL)) path[i] = 1;
+        const x = i % canvas.width, y = Math.floor(i / canvas.width);
+        minX = Math.min(minX, x); minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+      }
+      if (maxX < minX || maxY < minY) {
+        minX = 0; minY = 0; maxX = canvas.width - 1; maxY = canvas.height - 1;
+      }
+      const padX = Math.max(3, Math.round((maxX - minX + 1) * 0.10));
+      const padY = Math.max(3, Math.round((maxY - minY + 1) * 0.10));
+      const x0 = Math.max(0, minX - padX);
+      const y0 = Math.max(0, minY - padY);
+      const x1 = Math.min(canvas.width - 1, maxX + padX);
+      const y1 = Math.min(canvas.height - 1, maxY + padY);
+      const crop = { x: x0, y: y0, w: Math.max(1, x1 - x0 + 1), h: Math.max(1, y1 - y0 + 1) };
+      model.bounds = { minX: crop.x, minY: crop.y, maxX: crop.x + crop.w, maxY: crop.y + crop.h };
+      this._raster = { key, image, source, floor, owner, path, crop };
+      this._rasterLoading = undefined;
+      this._fitted = undefined;
+      this._fit();
+      this.requestUpdate();
+    };
+    image.onerror = () => { if (this._rasterLoading === key) this._rasterLoading = undefined; };
+    image.src = model.url;
+  }
+
+  private _buildRasterComposite(): HTMLCanvasElement | undefined {
+    const model = this.model;
+    const raster = this._raster;
+    if (!model || model.kind !== "image" || !raster) return undefined;
+    const canvas = document.createElement("canvas");
+    canvas.width = raster.source.width; canvas.height = raster.source.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
+    const out = ctx.createImageData(canvas.width, canvas.height);
+    const d = out.data;
+    const width = canvas.width, height = canvas.height;
+    const grid = Math.max(12, Math.round(width / 22));
+    const roomsMode = this.mode === "rooms";
+    const selected = new Set(this.selected.map((id) => this.rooms.findIndex((r) => r.id === id)).filter((i) => i >= 0));
+    const hasSelected = selected.size > 0;
+    for (let y = raster.crop.y; y < raster.crop.y + raster.crop.h && y < height; y++) {
+      for (let x = raster.crop.x; x < raster.crop.x + raster.crop.w && x < width; x++) {
+        const i = y * width + x;
+        if (!raster.floor[i]) continue;
+        const p = i * 4;
+        let col = mixRgb(SURF_A, SURF_B, (x / Math.max(1, width)) * 0.45 + (y / Math.max(1, height)) * 0.55);
+        if (x % grid === 0 || y % grid === 0) col = mixRgb(col, GRID_COL, 0.30);
+        const roomIndex = raster.owner[i];
+        if (roomsMode && roomIndex >= 0) {
+          const hex = roomColor(this.rooms[roomIndex]?.id ?? 0);
+          const base = [Number.parseInt(hex.slice(1, 3), 16), Number.parseInt(hex.slice(3, 5), 16), Number.parseInt(hex.slice(5, 7), 16)];
+          const roomCol = hasSelected
+            ? selected.has(roomIndex) ? mixRgb(base, [255, 255, 255], 0.18) : mixRgb(base, [36, 44, 62], 0.66)
+            : base;
+          col = mixRgb(col, roomCol, hasSelected ? 0.62 : 0.48);
+        }
+        if (raster.path[i]) col = mixRgb(col, MAP_PATH_COLOR, 0.86);
+        const edge = (x > 0 && !raster.floor[i - 1]) || (x + 1 < width && !raster.floor[i + 1])
+          || (y > 0 && !raster.floor[i - width]) || (y + 1 < height && !raster.floor[i + width]);
+        if (edge) col = mixRgb(col, WALL_COL, 0.92);
+        d[p] = Math.round(col[0]); d[p + 1] = Math.round(col[1]); d[p + 2] = Math.round(col[2]); d[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    return canvas;
+  }
+
+  private _composeRaster() {
+    const model = this.model;
+    const raster = this._raster;
+    const canvas = this.renderRoot.querySelector<HTMLCanvasElement>(".image-map-canvas");
+    if (!model || model.kind !== "image" || !raster || !canvas || !this._view) return;
+    if (!raster.composite) raster.composite = this._buildRasterComposite();
+    const composite = raster.composite;
+    if (!composite) return;
+    const rect = this.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(2, Math.round(rect.width * dpr));
+    const H = Math.max(2, Math.round(rect.height * dpr));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const v = this._view;
+    ctx.drawImage(composite, v.x, v.y, v.w, v.h, 0, 0, W, H);
+  }
+
+  /** SVG fallback for image maps while the composited canvas is loading. */
   private _image(m: Extract<MapModel, { kind: "image" }>) {
-    return svg`<image href=${m.url} x="0" y="0" width=${m.width} height=${m.height}></image>`;
+    const key = m.url + "|" + this.rooms.map((r) => r.id).join(",");
+    return this._raster?.key === key ? nothing : svg`<image href=${m.url} x="0" y="0" width=${m.width} height=${m.height}></image>`;
   }
 
   /** Scale for a marker of real radius `r` (content units) so it is at least `minPx` on screen. */
