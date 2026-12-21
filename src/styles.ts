@@ -400,13 +400,13 @@ export const cardStyles = css`
   }
   .map-rooms .chip[aria-pressed="true"],
   .map-rooms .chip[aria-current="true"] {
-    background: var(--primary-text-color);
-    border-color: color-mix(in srgb, var(--card-accent) 78%, var(--primary-text-color));
-    color: var(--primary-background-color, #111318);
+    background: color-mix(in srgb, var(--card-accent) 12%, rgba(7, 11, 18, 0.96));
+    border-color: color-mix(in srgb, var(--card-accent) 70%, rgba(255, 255, 255, 0.18));
+    color: #fff;
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--card-accent) 34%, transparent),
-      0 8px 20px rgba(0, 0, 0, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      0 5px 16px rgba(0, 0, 0, 0.36),
+      inset 0 1px 0 rgba(255, 255, 255, 0.10),
+      inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 12%, transparent);
     font-weight: var(--ha-font-weight-medium, 500);
   }
   .map-rooms .chip[aria-pressed="true"]::before,
@@ -430,7 +430,7 @@ export const cardStyles = css`
     .map-tools .chip[aria-current="true"]:hover,
     .map-rooms .chip[aria-pressed="true"]:hover,
     .map-rooms .chip[aria-current="true"]:hover {
-      background: var(--primary-text-color);
+      background: color-mix(in srgb, var(--card-accent) 17%, rgba(17, 22, 30, 0.98));
     }
   }
   .map-rooms .chip.done .order {
