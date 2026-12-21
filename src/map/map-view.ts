@@ -487,6 +487,14 @@ export class DreameCardMap extends LitElement {
     :host([interactive]) {
       touch-action: none;
     }
+    .image-map-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
     svg.map {
       position: absolute;
       inset: 0;
@@ -835,9 +843,16 @@ export class DreameCardMap extends LitElement {
   `;
 
   /** Mirrors mode and interactivity to attributes, for CSS (touch-action, room opacity). */
-  protected updated() {
+  protected updated(changed: PropertyValues) {
     this.setAttribute("mode", this.mode);
     this.toggleAttribute("interactive", this.mode === "zone" || this.mode === "spot" || this.mode === "goto" || this.zoomed);
+    if (this.model?.kind === "image") {
+      void this._ensureRaster();
+      if (this._raster) this._composeRaster();
+    }
+    if (changed.has("model") || changed.has("_size")) {
+      if (this.model?.kind === "image") void this._ensureRaster();
+    }
   }
 
   render() {
@@ -846,6 +861,8 @@ export class DreameCardMap extends LitElement {
     if (!model || !view) return html``;
     const rot = this.rotation;
     return html`
+      ${model.kind === "image" ? html`<canvas class="image-map-canvas"></canvas>` : nothing}
+
       <svg
         class="map"
         viewBox="${view.x} ${view.y} ${view.w} ${view.h}"
