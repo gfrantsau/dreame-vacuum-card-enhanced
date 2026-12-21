@@ -264,18 +264,18 @@ export function stationSheet(host: SheetHost) {
             ${actions.map((id) => {
               const st = host.st(id)!;
               const confirming = host.confirming === id;
-              return html`<button class="action-tile ${confirming ? "confirming" : ""}" @click=${() => {
-                if (confirming) {
-                  host.confirm(undefined);
-                  host.press(id);
-                } else {
-                  host.confirm(id);
-                }
-              }}>
-                ${confirming
-                  ? html`<span class="action-confirm">Sure?</span>`
-                  : html`<ha-state-icon .hass=${host.hass} .stateObj=${st}></ha-state-icon><span>${host.label(id)}</span>`}
-              </button>`;
+              return confirming
+                ? html`<div class="action-tile confirming">
+                    <span class="action-confirm-label">Sure?</span>
+                    <div class="action-confirm">
+                      <button class="text-button" @click=${() => host.confirm(undefined)}>${host.t("common.cancel")}</button>
+                      <button class="text-button danger" @click=${() => { host.confirm(undefined); host.press(id); }}>Sure?</button>
+                    </div>
+                  </div>`
+                : html`<button class="action-tile" @click=${() => host.confirm(id)}>
+                    <ha-state-icon .hass=${host.hass} .stateObj=${st}></ha-state-icon>
+                    <span>${host.label(id)}</span>
+                  </button>`;
             })}
           </div>
         </section>`
