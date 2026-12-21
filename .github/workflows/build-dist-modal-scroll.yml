@@ -1,4 +1,4 @@
-name: Build dist for modal-scroll fix
+name: Build dist for modal background scroll fix
 
 on:
   push:
