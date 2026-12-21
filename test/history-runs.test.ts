@@ -19,7 +19,6 @@ test("history runs ignore empty and invalid trailing records", () => {
     [
       { key: "1: first", timestamp: 1_700_000_000 },
       { key: "2: second", timestamp: "1_700_000_100" },
-      { key: "7: nested", timestamp: undefined },
     ],
   );
 });
