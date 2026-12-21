@@ -61,7 +61,8 @@ function better(hass: HomeAssistant, candidate: string, current: string): boolea
   const b = hass.states[current];
   const score = (s?: HassEntity) => {
     if (!s) return -1;
-    if (hasValue(s)) return s.attributes.restored ? 1 : 2;
+    const valid = !NO_VALUE.has(s.state);
+    if (valid) return s.attributes.restored ? 1 : 2;
     return s.attributes.restored ? 0 : 1;
   };
   return score(a) > score(b);
