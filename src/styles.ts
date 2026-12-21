@@ -913,13 +913,12 @@ export const cardStyles = css`
   }
   .toggle.on {
     background: var(--switch-checked-track-color, var(--card-accent));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color, #fff) 18%, transparent);
   }
   .toggle.on .toggle-thumb {
     transform: translateX(16px);
-    background: var(--card-background-color, #fff);
-    border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 28%, transparent);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.18);
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
   }
 
   /* stepper and slider */
