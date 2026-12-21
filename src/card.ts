@@ -1199,10 +1199,9 @@ export class DreameCard extends LitElement implements SheetHost {
         }
       }
     };
-    requestAnimationFrame(() => {
-      restore();
-      requestAnimationFrame(restore);
-    });
+    restore();
+    requestAnimationFrame(restore);
+    requestAnimationFrame(() => requestAnimationFrame(restore));
   }
 
   private _openSheet(name: SheetName) {
