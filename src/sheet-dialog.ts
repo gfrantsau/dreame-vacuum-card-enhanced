@@ -1,5 +1,5 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
-import { property } from "lit/decorators";
+import { property } from "lit/decorators.js";
 import {
   SHEETS,
   cleaningSheet,
@@ -13,6 +13,7 @@ import {
   type SheetName,
 } from "./sheets";
 import type { StringKey } from "./localize";
+import { cardStyles, menuStyles } from "./styles";
 
 export const SHEET_DIALOG_TYPE = "dreame-card-dialog";
 
@@ -22,7 +23,7 @@ export interface DreameCardDialogParams {
 }
 
 export class DreameCardDialog extends LitElement {
-  static styles = css`
+  static styles = [cardStyles, menuStyles, css`
     .dialog-tabs {
       position: sticky;
       top: 0;
