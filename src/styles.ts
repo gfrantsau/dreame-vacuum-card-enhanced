@@ -223,26 +223,6 @@ export const cardStyles = css`
     flex-wrap: wrap;
     gap: var(--ha-space-2, 8px);
   }
-  .shortcut-confirm {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    max-width: 100%;
-    padding: 0 4px 0 10px;
-    box-sizing: border-box;
-    border: 1px solid var(--error-color, #db4437);
-    border-radius: var(--ha-border-radius-pill, 9999px);
-  }
-  .shortcut-confirm-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--error-color, #db4437);
-    font-size: var(--ha-font-size-s, 12px);
-    font-weight: var(--ha-font-weight-medium, 500);
-  }
   .chip {
     position: relative;
     display: inline-flex;
@@ -1334,15 +1314,6 @@ export const cardStyles = css`
   .mt-reset {
     align-self: flex-end;
   }
-  .mt-confirm {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ha-space-1, 4px);
-    font-size: var(--ha-font-size-s, 12px);
-  }
-  .mt-confirm .confirm {
-    justify-content: flex-end;
-  }
   /* Percentage above the time left on tiles; side by side in the phone list */
   .mt-meta {
     display: flex;
@@ -1423,10 +1394,6 @@ export const cardStyles = css`
     }
     .mt-reset-label {
       display: none;
-    }
-    .mt-confirm {
-      flex-basis: 100%;
-      padding-right: var(--ha-space-2, 8px);
     }
   }
 
