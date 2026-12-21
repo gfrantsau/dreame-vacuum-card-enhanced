@@ -64,6 +64,7 @@ export class DreameCardDialog extends LitElement {
     .dialog-tabs .chip {
       flex: none;
       min-height: 44px;
+      touch-action: pan-x;
     }
 
     .dialog-content {
@@ -103,6 +104,10 @@ export class DreameCardDialog extends LitElement {
       inline: "center",
     });
   }
+
+  private _handleTabTouchStart = (ev: TouchEvent) => {
+    ev.stopPropagation();
+  };
 
   private _handleTabPointerDown = (ev: PointerEvent) => {
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -276,6 +281,7 @@ export class DreameCardDialog extends LitElement {
           : html`<div
               class="dialog-tabs"
               role="tablist"
+              @touchstart=${this._handleTabTouchStart}
               @pointerdown=${this._handleTabPointerDown}
               @pointermove=${this._handleTabPointerMove}
               @pointerup=${this._handleTabPointerUp}
