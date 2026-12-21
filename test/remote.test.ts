@@ -51,3 +51,25 @@ test("stop supersedes an in-flight move", async () => {
   assert.deepEqual(sent, [{ rotation: 0, velocity: 150 }, { rotation: 0, velocity: 0 }]);
   controller.stop(false);
 });
+
+
+test("reports active errors but ignores stale errors after stop", async () => {
+  const errors: unknown[] = [];
+  let rejectMove!: (error: Error) => void;
+  const controller = new RemoteController(
+    () => new Promise<void>((_, reject) => { rejectMove = reject; }),
+    100,
+    (error) => errors.push(error),
+  );
+
+  controller.start(() => ({ rotation: 90, velocity: 0 }));
+  rejectMove(new Error("timeout"));
+  await wait(5);
+  assert.equal(errors.length, 1);
+
+  controller.start(() => ({ rotation: -90, velocity: 0 }));
+  controller.stop(false);
+  rejectMove(new Error("stale"));
+  await wait(5);
+  assert.equal(errors.length, 1);
+});
