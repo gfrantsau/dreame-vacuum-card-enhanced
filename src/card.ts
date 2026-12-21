@@ -91,6 +91,44 @@ const NONE: never[] = [];
 const MAP_BOTTOM_BAND = 48;
 const DEBOUNCE_MS = 700;
 
+const ACTIVE_DIALOGS = new Set<HTMLDialogElement>();
+
+function dialogFromPath(path: EventTarget[]): HTMLDialogElement | undefined {
+  for (const node of path) {
+    if (node instanceof HTMLDialogElement && ACTIVE_DIALOGS.has(node)) return node;
+  }
+  return undefined;
+}
+
+function hasClassInPath(path: EventTarget[], className: string): boolean {
+  return path.some((node) => node instanceof Element && node.classList.contains(className));
+}
+
+function onLockedDialogWheel(e: WheelEvent) {
+  const path = e.composedPath();
+  const dialog = dialogFromPath(path);
+  if (dialog) {
+    const content = hasClassInPath(path, "dialog-content");
+    const tabs = hasClassInPath(path, "dialog-tabs");
+    if (content || (tabs && Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const scrollable = dialog.querySelector<HTMLElement>(".dialog-content");
+    if (scrollable && e.deltaY) scrollable.scrollBy({ top: e.deltaY, left: 0, behavior: "auto" });
+    return;
+  }
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+function onLockedDialogTouchMove(e: TouchEvent) {
+  const path = e.composedPath();
+  const dialog = dialogFromPath(path);
+  if (dialog && (hasClassInPath(path, "dialog-content") || hasClassInPath(path, "dialog-tabs"))) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 /** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
 function batteryIcon(level: number, charging: boolean): string {
   if (!Number.isFinite(level)) return "mdi:battery-unknown";
@@ -239,6 +277,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Stops map downloads and pending number changes when the card leaves the page. */
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._unlockDialogScroll();
     document.removeEventListener("visibilitychange", this._onVisibility);
     this._remoteHalt(true);
     this._loader.dispose();
@@ -1169,13 +1208,34 @@ export class DreameCard extends LitElement implements SheetHost {
     this.requestUpdate();
   }
 
-  /** Closes the sheet dialog (and its option menu). */
+  /** Closes the sheet dialog (and releases the global scroll lock). */
   private _closeSheet() {
     this._options.close();
     this._remoteHalt(true);
+    this._unlockDialogScroll();
     this._sheet = undefined;
     this.confirming = undefined;
     this.requestUpdate();
+  }
+
+  /** Blocks dashboard wheel/touch scrolling while this card's sheet is open. */
+  private _lockDialogScroll(dialog: HTMLDialogElement) {
+    if (ACTIVE_DIALOGS.has(dialog)) return;
+    if (ACTIVE_DIALOGS.size === 0) {
+      window.addEventListener("wheel", onLockedDialogWheel, { capture: true, passive: false });
+      window.addEventListener("touchmove", onLockedDialogTouchMove, { capture: true, passive: false });
+    }
+    ACTIVE_DIALOGS.add(dialog);
+  }
+
+  /** Releases the dashboard scroll lock when this card's sheet closes. */
+  private _unlockDialogScroll() {
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>("dialog");
+    if (!dialog || !ACTIVE_DIALOGS.delete(dialog)) return;
+    if (ACTIVE_DIALOGS.size === 0) {
+      window.removeEventListener("wheel", onLockedDialogWheel, true);
+      window.removeEventListener("touchmove", onLockedDialogTouchMove, true);
+    }
   }
 
   /** Opens or closes the native dialog to match the selected sheet; keeps the current room in view. Popovers place themselves. */
@@ -1186,8 +1246,13 @@ export class DreameCard extends LitElement implements SheetHost {
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog) {
       dialog.style.colorScheme = this._hass?.themes?.darkMode ? "dark" : "light";
-      if (this._sheet && !dialog.open) dialog.showModal();
-      else if (!this._sheet && dialog.open) dialog.close();
+      if (this._sheet && !dialog.open) {
+        dialog.showModal();
+        this._lockDialogScroll(dialog);
+      } else if (!this._sheet && dialog.open) {
+        dialog.close();
+        this._unlockDialogScroll();
+      }
     }
   }
 
@@ -1213,35 +1278,6 @@ export class DreameCard extends LitElement implements SheetHost {
     return this._options.render(items, "listbox", id ? this.label(id) : "");
   }
 
-  /** Keeps wheel events inside the sheet and routes vertical wheel input to its scrollable content. */
-  private _onDialogWheel(e: WheelEvent) {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest(".dialog-content")) {
-      e.stopPropagation();
-      return;
-    }
-    const tabs = target?.closest(".dialog-tabs");
-    if (tabs && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-      e.stopPropagation();
-      return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    const content = this.renderRoot.querySelector<HTMLElement>(".dialog-content");
-    if (content && e.deltaY) content.scrollBy({ top: e.deltaY, left: 0, behavior: "auto" });
-  }
-
-  /** Prevents touch gestures from reaching the dashboard behind the sheet. */
-  private _onDialogTouchMove(e: TouchEvent) {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest(".dialog-content") || target?.closest(".dialog-tabs")) {
-      e.stopPropagation();
-      return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
   /** The sheet dialog: title, tabs to switch sheet, content. Becomes a bottom sheet on phones. */
   private _dialog() {
     const name = this._sheet;
@@ -1261,8 +1297,6 @@ export class DreameCard extends LitElement implements SheetHost {
       class=${name && name !== "remote" ? "tabbed" : ""}
       aria-labelledby="sheet-title"
       @close=${() => this._sheet && this._closeSheet()}
-      @wheel=${(e: WheelEvent) => this._onDialogWheel(e)}
-      @touchmove=${(e: TouchEvent) => this._onDialogTouchMove(e)}
       @click=${(e: Event) => e.target === e.currentTarget && Date.now() - this._options.closedAt > 300 && this._closeSheet()}
     >
       ${name
