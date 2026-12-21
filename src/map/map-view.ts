@@ -33,6 +33,24 @@ const ROOM_COLORS = [
 /** Stable room palette matching the full MC1808 reference sequence. */
 export const roomColor = (id: number) => ROOM_COLORS[(Math.abs(id) - 1 + ROOM_COLORS.length) % ROOM_COLORS.length];
 
+const MAP_OUTSIDE = [19, 87, 148] as const;
+const SURF_A = [15, 21, 35] as const;
+const SURF_B = [27, 37, 60] as const;
+const GRID_COL = [74, 100, 146] as const;
+const WALL_COL = [168, 196, 232] as const;
+const MAP_PATH_COLOR = [147, 194, 238] as const;
+const MAP_PATH_TOL = 24;
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const mixRgb = (a: readonly number[], b: readonly number[], t: number) => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
+const nearRgb = (r: number, g: number, b: number, c: readonly number[], tol: number) =>
+  Math.abs(r - c[0]) <= tol && Math.abs(g - c[1]) <= tol && Math.abs(b - c[2]) <= tol;
+const packedRgb = (r: number, g: number, b: number) => (r << 16) | (g << 8) | b;
+
 const MAX_ZOOM = 8;
 const TAP_SLOP = 6;
 export const MAX_ZONES = 5;
@@ -110,6 +128,17 @@ export class DreameCardMap extends LitElement {
   private _pointers = new Map<number, Vec>();
   private _gesture?: Gesture;
   private _fitted?: string;
+  private _raster?: {
+    key: string;
+    image: HTMLImageElement;
+    source: ImageData;
+    floor: Uint8Array;
+    owner: Int16Array;
+    path: Uint8Array;
+    crop: { x: number; y: number; w: number; h: number };
+    composite?: HTMLCanvasElement;
+  };
+  private _rasterLoading?: string;
 
   constructor() {
     super();
