@@ -1213,6 +1213,35 @@ export class DreameCard extends LitElement implements SheetHost {
     return this._options.render(items, "listbox", id ? this.label(id) : "");
   }
 
+  /** Keeps wheel events inside the sheet and routes vertical wheel input to its scrollable content. */
+  private _onDialogWheel(e: WheelEvent) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest(".dialog-content")) {
+      e.stopPropagation();
+      return;
+    }
+    const tabs = target?.closest(".dialog-tabs");
+    if (tabs && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      e.stopPropagation();
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const content = this.renderRoot.querySelector<HTMLElement>(".dialog-content");
+    if (content && e.deltaY) content.scrollBy({ top: e.deltaY, left: 0, behavior: "auto" });
+  }
+
+  /** Prevents touch gestures from reaching the dashboard behind the sheet. */
+  private _onDialogTouchMove(e: TouchEvent) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest(".dialog-content") || target?.closest(".dialog-tabs")) {
+      e.stopPropagation();
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
   /** The sheet dialog: title, tabs to switch sheet, content. Becomes a bottom sheet on phones. */
   private _dialog() {
     const name = this._sheet;
@@ -1232,6 +1261,8 @@ export class DreameCard extends LitElement implements SheetHost {
       class=${name && name !== "remote" ? "tabbed" : ""}
       aria-labelledby="sheet-title"
       @close=${() => this._sheet && this._closeSheet()}
+      @wheel=${(e: WheelEvent) => this._onDialogWheel(e)}
+      @touchmove=${(e: TouchEvent) => this._onDialogTouchMove(e)}
       @click=${(e: Event) => e.target === e.currentTarget && Date.now() - this._options.closedAt > 300 && this._closeSheet()}
     >
       ${name
