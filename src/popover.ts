@@ -56,7 +56,7 @@ export class Popover implements ReactiveController {
 
   /** The popover element in the host's shadow root. */
   private get el(): HTMLElement | null {
-    return this.host.renderRoot.querySelector<HTMLElement>(`.${this.cls}`);
+    return this.host.renderRoot?.querySelector<HTMLElement>(`.${this.cls}`) ?? null;
   }
 
   /** Opens for `key` next to `anchor`; opening the same key again closes it. */
