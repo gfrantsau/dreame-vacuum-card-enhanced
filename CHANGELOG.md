@@ -2,6 +2,11 @@
 
 Every release of Dreame Card, newest first. Each one is also published as a [GitHub release](https://github.com/fabioscarparo/dreame-vacuum-card/releases) with the bundle attached.
 
+## [0.1.10] - 2026-12-21
+
+### Fixes
+- **Modal scroll isolation**: wheel and touch gestures no longer scroll the Home Assistant dashboard behind the control sheet; vertical wheel input over the sheet chrome is routed into the sheet content.
+
 ## [0.1.9] - 2026-12-21
 
 ### Fixes
@@ -102,6 +107,7 @@ First release of **Dreame Vacuum Card**, a native-style Home Assistant dashboard
 - `Tasshack/dreame-vacuum` integration
 - Enable `camera.<name>_map_data` (*Current map data*) for the interactive vector map
 
+[0.1.10]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.10
 [0.1.9]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.9
 [0.1.8]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.8
 [0.1.7]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.7
