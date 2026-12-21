@@ -322,7 +322,7 @@ export const cardStyles = css`
     bottom: 0;
     display: flex;
     gap: 6px;
-    padding: var(--ha-space-2, 8px);
+    padding: 10px 8px 8px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -331,6 +331,26 @@ export const cardStyles = css`
     --fade-end: 0px;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+  }
+  .map-rooms::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    bottom: -8px;
+    height: 72px;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      rgba(7, 11, 18, 0) 0%,
+      rgba(7, 11, 18, 0.34) 28%,
+      rgba(7, 11, 18, 0.78) 68%,
+      rgba(7, 11, 18, 0.92) 100%
+    );
+  }
+  .map-rooms > * {
+    position: relative;
+    z-index: 1;
   }
   /* Mouse drag (see scroll.ts): no text selection, a closed hand while dragging */
   .map-rooms {
@@ -382,14 +402,12 @@ export const cardStyles = css`
   .map-tools .chip,
   .map-rooms .chip {
     flex: none;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(8, 12, 18, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(7, 11, 18, 0.94);
     color: rgba(255, 255, 255, 0.94);
     box-shadow:
-      0 4px 14px rgba(0, 0, 0, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    -webkit-backdrop-filter: blur(12px) saturate(115%);
-    backdrop-filter: blur(12px) saturate(115%);
+      0 5px 16px rgba(0, 0, 0, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
     transition:
       background 160ms ease,
       border-color 160ms ease,
@@ -398,13 +416,14 @@ export const cardStyles = css`
   }
   .map-rooms .chip[aria-pressed="true"],
   .map-rooms .chip[aria-current="true"] {
-    background: rgba(5, 9, 14, 0.96);
-    border-color: color-mix(in srgb, var(--card-accent) 72%, rgba(255, 255, 255, 0.9));
-    color: #fff;
+    background: var(--primary-text-color);
+    border-color: color-mix(in srgb, var(--card-accent) 78%, var(--primary-text-color));
+    color: var(--primary-background-color, #111318);
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--card-accent) 28%, transparent),
-      0 7px 18px rgba(0, 0, 0, 0.38),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      0 0 0 1px color-mix(in srgb, var(--card-accent) 34%, transparent),
+      0 8px 20px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    font-weight: var(--ha-font-weight-medium, 500);
   }
   .map-rooms .chip[aria-pressed="true"]::before,
   .map-rooms .chip[aria-current="true"]::before {
@@ -415,6 +434,17 @@ export const cardStyles = css`
   }
   .map-rooms .chip.done .order {
     opacity: 0.72;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .map-rooms .chip:hover {
+      background: rgba(17, 22, 30, 0.97);
+      border-color: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+    .map-rooms .chip[aria-pressed="true"]:hover,
+    .map-rooms .chip[aria-current="true"]:hover {
+      background: var(--primary-text-color);
+    }
   }
   .map-rooms .chip.done .order {
     background: var(--success-color, #43a047);
