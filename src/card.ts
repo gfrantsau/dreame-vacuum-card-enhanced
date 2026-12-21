@@ -435,6 +435,11 @@ export class DreameCard extends LitElement implements SheetHost {
     this._requestUpdate();
   }
 
+  /** Renders native select controls while the sheet is open in the root-level dialog. */
+  get preferNativeSelects(): boolean {
+    return !!this._sheet;
+  }
+
   /** Opens the option menu of a select, or closes it when it is already open for that select. */
   openMenu(id: string, anchor: HTMLElement, keyboard: boolean) {
     this._options.open(id, anchor, keyboard);
