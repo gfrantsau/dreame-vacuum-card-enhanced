@@ -1048,9 +1048,21 @@ export const cardStyles = css`
   .action-tile.confirming {
     border-color: var(--error-color, #db4437);
     color: var(--error-color, #db4437);
+    justify-content: center;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .action-confirm-label {
+    font-size: var(--ha-font-size-s, 12px);
+    font-weight: var(--ha-font-weight-medium, 500);
+    color: var(--error-color, #db4437);
   }
   .action-confirm {
-    font-weight: var(--ha-font-weight-medium, 500);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    position: relative;
   }
   .confirm,
   .confirm-line {
