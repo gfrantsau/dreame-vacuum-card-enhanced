@@ -22,33 +22,9 @@ import type { Mode, Point, Zone } from "../types";
 export type { RoomInfo } from "../entities";
 import type { RoomInfo } from "../entities";
 
-const ROOM_COLORS = [
-  "#f0b27a", "#85c1e9", "#d98880", "#3498db", "#cd6155", "#f39c12",
-  "#58d68d", "#f5b041", "#fcd451", "#48c9b0", "#5499c7", "#85c1e9",
-  "#f5b041", "#52be80", "#48c9b0", "#a569bd", "#f0b27a", "#85c1e9",
-  "#d98880", "#3498db", "#cd6155", "#f39c12", "#58d68d", "#f5b041",
-  "#fcd451", "#48c9b0", "#5499c7", "#85c1e9", "#f5b041", "#52be80",
-  "#48c9b0", "#a569bd",
-];
-/** Stable room palette matching the full MC1808 reference sequence. */
-export const roomColor = (id: number) => ROOM_COLORS[(Math.abs(id) - 1 + ROOM_COLORS.length) % ROOM_COLORS.length];
-
-const MAP_OUTSIDE = [19, 87, 148] as const;
-const SURF_A = [15, 21, 35] as const;
-const SURF_B = [27, 37, 60] as const;
-const GRID_COL = [74, 100, 146] as const;
-const WALL_COL = [168, 196, 232] as const;
-const MAP_PATH_COLOR = [147, 194, 238] as const;
-const MAP_PATH_TOL = 24;
-
-const mixRgb = (a: readonly number[], b: readonly number[], t: number) => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
-const nearRgb = (r: number, g: number, b: number, c: readonly number[], tol: number) =>
-  Math.abs(r - c[0]) <= tol && Math.abs(g - c[1]) <= tol && Math.abs(b - c[2]) <= tol;
-const packedRgb = (r: number, g: number, b: number) => (r << 16) | (g << 8) | b;
+const PALETTE = ["blue", "green", "amber", "purple", "cyan", "deep-orange", "pink", "light-green", "indigo", "teal", "lime", "orange", "light-blue", "brown"];
+/** Stable color of a room, from Home Assistant's named palette. */
+export const roomColor = (id: number) => `var(--${PALETTE[(Math.abs(id) - 1 + PALETTE.length) % PALETTE.length]}-color)`;
 
 const MAX_ZOOM = 8;
 const TAP_SLOP = 6;
@@ -127,17 +103,6 @@ export class DreameCardMap extends LitElement {
   private _pointers = new Map<number, Vec>();
   private _gesture?: Gesture;
   private _fitted?: string;
-  private _raster?: {
-    key: string;
-    image: HTMLImageElement;
-    source: ImageData;
-    floor: Uint8Array;
-    owner: Int16Array;
-    path: Uint8Array;
-    crop: { x: number; y: number; w: number; h: number };
-    composite?: HTMLCanvasElement;
-  };
-  private _rasterLoading?: string;
 
   constructor() {
     super();
@@ -480,19 +445,9 @@ export class DreameCardMap extends LitElement {
       touch-action: pan-y;
       border-radius: var(--ha-border-radius-lg, 12px);
       --map-accent: var(--card-accent, var(--primary-color));
-      background: linear-gradient(160deg, #0b1020 0%, #121a2c 60%, #0d1424 100%);
-      box-shadow: inset 0 0 0 1px rgba(76, 141, 255, 0.16), 0 10px 30px -18px rgba(0, 0, 0, 0.82);
     }
     :host([interactive]) {
       touch-action: none;
-    }
-    .image-map-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
     }
     svg.map {
       position: absolute;
@@ -502,74 +457,24 @@ export class DreameCardMap extends LitElement {
       display: block;
     }
     .floor {
-      fill: url(#floor-gradient);
-      opacity: 1;
-    }
-    .floor-grid {
-      fill: url(#floor-grid);
-      opacity: 0.30;
-      pointer-events: none;
-    }
-    .floor-boundary {
-      fill: none;
-      stroke: #b7c8e2;
-      stroke-opacity: 0.72;
-      stroke-width: 0.62;
-      vector-effect: non-scaling-stroke;
-      pointer-events: none;
-    }
-    .floor-boundary-glow {
-      fill: none;
-      stroke: #85c1e9;
-      stroke-opacity: 0.14;
-      stroke-width: 2.8;
-      vector-effect: non-scaling-stroke;
-      filter: blur(2px);
-      pointer-events: none;
+      fill: var(--disabled-color, #bdbdbd);
+      opacity: 0.45;
     }
     .walls {
-      fill: none;
-      stroke: #a8c4e8;
-      stroke-opacity: 0.22;
-      stroke-width: 0.45;
-      vector-effect: non-scaling-stroke;
+      fill: var(--primary-text-color);
+      opacity: 0.55;
     }
     .room {
       fill: var(--room-color);
-      fill-opacity: 0.08;
-      stroke: #b7c8e2;
-      stroke-opacity: 0.48;
-      stroke-width: 0.55;
-      vector-effect: non-scaling-stroke;
-      transition: fill-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out,
-        stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
-    }
-    .room-glow {
-      fill: none;
-      stroke: var(--room-color);
-      stroke-width: 2.8;
-      stroke-opacity: 0.09;
-      vector-effect: non-scaling-stroke;
-      filter: blur(2.4px);
-      pointer-events: none;
-      transition: stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
+      opacity: 0.4;
+      transition: opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
     }
     :host([mode="rooms"]) .room {
-      fill-opacity: 0.18;
-      stroke-opacity: 0.58;
-    }
-    :host([mode="rooms"]) .room-glow {
-      stroke-opacity: 0.13;
+      opacity: 0.22;
     }
     :host([mode="rooms"]) .room.selected,
     .room.selected {
-      fill-opacity: 0.42;
-      stroke: #e2ecfb;
-      stroke-opacity: 0.82;
-    }
-    :host([mode="rooms"]) .room.selected + .room-glow,
-    .room.selected + .room-glow {
-      stroke-opacity: 0.30;
+      opacity: 0.8;
     }
     .room.hidden-room {
       opacity: 0.08;
@@ -581,11 +486,10 @@ export class DreameCardMap extends LitElement {
     .path {
       fill: none;
       stroke: var(--dreame-card-path-color, var(--dreame-vacuum-card-path-color, #fff));
-      stroke-opacity: 0.94;
+      stroke-opacity: 0.9;
       stroke-width: 1.5;
       stroke-linejoin: round;
       stroke-linecap: round;
-      filter: drop-shadow(0 0 2px rgba(255,255,255,0.28));
     }
     .carpet {
       fill: var(--primary-text-color);
@@ -673,24 +577,20 @@ export class DreameCardMap extends LitElement {
       cursor: move;
     }
     .charger-base {
-      fill: rgba(10, 15, 26, 0.90);
+      fill: var(--card-background-color, #fff);
       stroke: var(--success-color, #43a047);
       stroke-width: 2;
-      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.34));
     }
     .charger-bolt {
       fill: var(--success-color, #43a047);
     }
     .robot-body {
-      fill: rgba(10, 15, 26, 0.92);
+      fill: var(--card-background-color, #fff);
       stroke: var(--map-accent);
       stroke-width: 2.5;
-      filter: drop-shadow(0 2px 7px rgba(0,0,0,0.38));
     }
     .robot-lidar {
-      fill: #eef4ff;
-      stroke: var(--map-accent);
-      stroke-width: 1.25;
+      fill: var(--map-accent);
     }
     .labels {
       position: absolute;
@@ -702,22 +602,18 @@ export class DreameCardMap extends LitElement {
       transform: translate(-50%, -50%);
       display: flex;
       align-items: center;
-      gap: 5px;
-      max-width: 180px;
-      padding: 0;
+      gap: 4px;
+      max-width: 140px;
+      padding: 2px 8px 2px 4px;
       box-sizing: border-box;
-      background: transparent;
-      border: 0;
-      box-shadow: none;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 18px;
-      color: #e8eef8;
-      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.72), 0 0 10px rgba(7, 14, 28, 0.65);
+      border-radius: var(--ha-border-radius-pill, 9999px);
+      background: var(--card-background-color, #fff);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      font-size: var(--ha-font-size-xs, 10px);
+      font-weight: var(--ha-font-weight-medium, 500);
+      line-height: 16px;
+      color: var(--primary-text-color);
       white-space: nowrap;
-      pointer-events: none;
       --mdc-icon-size: 14px;
     }
     .label.icon-only {
@@ -814,21 +710,17 @@ export class DreameCardMap extends LitElement {
       height: 36px;
       border-radius: var(--ha-border-radius-md, 8px);
       border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-      background: rgba(10, 15, 26, 0.72);
-      border-color: rgba(255,255,255,0.10);
-      color: #dce6f7;
+      background: var(--card-background-color, #fff);
+      color: var(--primary-text-color);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.20);
       --mdc-icon-size: 20px;
     }
     .controls button:hover {
-      background: rgba(20, 29, 47, 0.84);
+      background: color-mix(in srgb, var(--primary-text-color) 6%, var(--card-background-color, #fff));
     }
     .controls button:focus-visible {
       outline: 2px solid var(--map-accent);
@@ -842,17 +734,9 @@ export class DreameCardMap extends LitElement {
   `;
 
   /** Mirrors mode and interactivity to attributes, for CSS (touch-action, room opacity). */
-  protected updated(changed: PropertyValues) {
+  protected updated() {
     this.setAttribute("mode", this.mode);
     this.toggleAttribute("interactive", this.mode === "zone" || this.mode === "spot" || this.mode === "goto" || this.zoomed);
-    if (this._raster && (changed.has("mode") || changed.has("selected") || changed.has("rooms"))) this._raster.composite = undefined;
-    if (this.model?.kind === "image") {
-      void this._ensureRaster();
-      if (this._raster) this._composeRaster();
-    }
-    if (changed.has("model") || changed.has("_size")) {
-      if (this.model?.kind === "image") void this._ensureRaster();
-    }
   }
 
   render() {
@@ -861,8 +745,6 @@ export class DreameCardMap extends LitElement {
     if (!model || !view) return html``;
     const rot = this.rotation;
     return html`
-      ${model.kind === "image" ? html`<canvas class="image-map-canvas"></canvas>` : nothing}
-
       <svg
         class="map"
         viewBox="${view.x} ${view.y} ${view.w} ${view.h}"
@@ -890,26 +772,10 @@ export class DreameCardMap extends LitElement {
     const hidden = new Set(this.rooms.filter((r) => r.hidden).map((r) => r.id));
     const poly = (pts: number[]) => pts.join(" ");
     return svg`
-      <defs>
-        <linearGradient id="floor-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#0b1020"></stop>
-          <stop offset="60%" stop-color="#121a2c"></stop>
-          <stop offset="100%" stop-color="#0d1424"></stop>
-        </linearGradient>
-        <pattern id="floor-grid" width="3" height="3" patternUnits="userSpaceOnUse">
-          <path d="M 3 0 L 0 0 0 3" fill="none" stroke="rgba(110,139,177,0.22)" stroke-width="0.32"></path>
-        </pattern>
-      </defs>
       <g transform="scale(${ps})" shape-rendering="crispEdges">
         <path class="floor" d=${m.floor}></path>
-        <path class="floor-grid" d=${m.floor}></path>
-        <path class="floor-boundary-glow" d=${m.floor}></path>
-        <path class="floor-boundary" d=${m.floor}></path>
         ${m.segments.map(
-          (s) => svg`
-            <path class="room ${sel.has(s.id) ? "selected" : ""} ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
-            <path class="room-glow ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
-          `,
+          (s) => svg`<path class="room ${sel.has(s.id) ? "selected" : ""} ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>`,
         )}
         <path class="walls" d=${m.walls}></path>
       </g>
@@ -947,141 +813,9 @@ export class DreameCardMap extends LitElement {
       )}`;
   }
 
-  /** Rebuilds the image map from room/floor/path masks, matching the MC1808 reference renderer. */
-  private async _ensureRaster() {
-    const model = this.model;
-    if (!model || model.kind !== "image") return;
-    const key = model.url + "|" + this.rooms.map((r) => r.id).join(",");
-    if (this._raster?.key === key || this._rasterLoading === key) return;
-    this._rasterLoading = key;
-    const image = new Image();
-    image.onload = () => {
-      if (this._rasterLoading !== key) return;
-      const canvas = document.createElement("canvas");
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) { this._rasterLoading = undefined; return; }
-      ctx.drawImage(image, 0, 0);
-      let source: ImageData;
-      try { source = ctx.getImageData(0, 0, canvas.width, canvas.height); }
-      catch { this._rasterLoading = undefined; return; }
-      const floor = new Uint8Array(canvas.width * canvas.height);
-      const owner = new Int16Array(canvas.width * canvas.height).fill(-1);
-      const path = new Uint8Array(canvas.width * canvas.height);
-      const colorToRoom = new Map<number, number>();
-      this.rooms.forEach((room, idx) => {
-        const color = roomColor(room.id);
-        colorToRoom.set(packedRgb(
-          Number.parseInt(color.slice(1, 3), 16),
-          Number.parseInt(color.slice(3, 5), 16),
-          Number.parseInt(color.slice(5, 7), 16),
-        ), idx);
-      });
-      const { data } = source;
-      let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
-      for (let i = 0; i < canvas.width * canvas.height; i++) {
-        const p = i * 4;
-        if (data[p + 3] < 24) continue;
-        const r = data[p], g = data[p + 1], b = data[p + 2];
-        if (nearRgb(r, g, b, MAP_OUTSIDE, 10)) continue;
-        floor[i] = 1;
-        const roomIndex = colorToRoom.get(packedRgb(r, g, b));
-        if (roomIndex !== undefined) owner[i] = roomIndex;
-        if (nearRgb(r, g, b, MAP_PATH_COLOR, MAP_PATH_TOL)) path[i] = 1;
-        const x = i % canvas.width, y = Math.floor(i / canvas.width);
-        minX = Math.min(minX, x); minY = Math.min(minY, y);
-        maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-      }
-      if (maxX < minX || maxY < minY) {
-        minX = 0; minY = 0; maxX = canvas.width - 1; maxY = canvas.height - 1;
-      }
-      const padX = Math.max(3, Math.round((maxX - minX + 1) * 0.10));
-      const padY = Math.max(3, Math.round((maxY - minY + 1) * 0.10));
-      const x0 = Math.max(0, minX - padX);
-      const y0 = Math.max(0, minY - padY);
-      const x1 = Math.min(canvas.width - 1, maxX + padX);
-      const y1 = Math.min(canvas.height - 1, maxY + padY);
-      const crop = { x: x0, y: y0, w: Math.max(1, x1 - x0 + 1), h: Math.max(1, y1 - y0 + 1) };
-      model.bounds = { minX: crop.x, minY: crop.y, maxX: crop.x + crop.w, maxY: crop.y + crop.h };
-      this._raster = { key, image, source, floor, owner, path, crop };
-      this._rasterLoading = undefined;
-      this._fitted = undefined;
-      this._fit();
-      this.requestUpdate();
-    };
-    image.onerror = () => { if (this._rasterLoading === key) this._rasterLoading = undefined; };
-    image.src = model.url;
-  }
-
-  private _buildRasterComposite(): HTMLCanvasElement | undefined {
-    const model = this.model;
-    const raster = this._raster;
-    if (!model || model.kind !== "image" || !raster) return undefined;
-    const canvas = document.createElement("canvas");
-    canvas.width = raster.source.width; canvas.height = raster.source.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return undefined;
-    const out = ctx.createImageData(canvas.width, canvas.height);
-    const d = out.data;
-    const width = canvas.width, height = canvas.height;
-    const grid = Math.max(12, Math.round(width / 22));
-    const roomsMode = this.mode === "rooms";
-    const selected = new Set(this.selected.map((id) => this.rooms.findIndex((r) => r.id === id)).filter((i) => i >= 0));
-    const hasSelected = selected.size > 0;
-    for (let y = raster.crop.y; y < raster.crop.y + raster.crop.h && y < height; y++) {
-      for (let x = raster.crop.x; x < raster.crop.x + raster.crop.w && x < width; x++) {
-        const i = y * width + x;
-        if (!raster.floor[i]) continue;
-        const p = i * 4;
-        let col = mixRgb(SURF_A, SURF_B, (x / Math.max(1, width)) * 0.45 + (y / Math.max(1, height)) * 0.55);
-        if (x % grid === 0 || y % grid === 0) col = mixRgb(col, GRID_COL, 0.30);
-        const roomIndex = raster.owner[i];
-        if (roomsMode && roomIndex >= 0) {
-          const hex = roomColor(this.rooms[roomIndex]?.id ?? 0);
-          const base = [Number.parseInt(hex.slice(1, 3), 16), Number.parseInt(hex.slice(3, 5), 16), Number.parseInt(hex.slice(5, 7), 16)];
-          const roomCol = hasSelected
-            ? selected.has(roomIndex) ? mixRgb(base, [255, 255, 255], 0.18) : mixRgb(base, [36, 44, 62], 0.66)
-            : base;
-          col = mixRgb(col, roomCol, hasSelected ? 0.62 : 0.48);
-        }
-        if (raster.path[i]) col = mixRgb(col, MAP_PATH_COLOR, 0.86);
-        const edge = (x > 0 && !raster.floor[i - 1]) || (x + 1 < width && !raster.floor[i + 1])
-          || (y > 0 && !raster.floor[i - width]) || (y + 1 < height && !raster.floor[i + width]);
-        if (edge) col = mixRgb(col, WALL_COL, 0.92);
-        d[p] = Math.round(col[0]); d[p + 1] = Math.round(col[1]); d[p + 2] = Math.round(col[2]); d[p + 3] = 255;
-      }
-    }
-    ctx.putImageData(out, 0, 0);
-    return canvas;
-  }
-
-  private _composeRaster() {
-    const model = this.model;
-    const raster = this._raster;
-    const canvas = this.renderRoot.querySelector<HTMLCanvasElement>(".image-map-canvas");
-    if (!model || model.kind !== "image" || !raster || !canvas || !this._view) return;
-    if (!raster.composite) raster.composite = this._buildRasterComposite();
-    const composite = raster.composite;
-    if (!composite) return;
-    const rect = this.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.max(2, Math.round(rect.width * dpr));
-    const H = Math.max(2, Math.round(rect.height * dpr));
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    const v = this._view;
-    ctx.drawImage(composite, v.x, v.y, v.w, v.h, 0, 0, W, H);
-  }
-
-  /** SVG fallback for image maps while the composited canvas is loading. */
+  /** SVG of an image map: the integration's own rendering. */
   private _image(m: Extract<MapModel, { kind: "image" }>) {
-    const key = m.url + "|" + this.rooms.map((r) => r.id).join(",");
-    return this._raster?.key === key ? nothing : svg`<image href=${m.url} x="0" y="0" width=${m.width} height=${m.height}></image>`;
+    return svg`<image href=${m.url} x="0" y="0" width=${m.width} height=${m.height}></image>`;
   }
 
   /** Scale for a marker of real radius `r` (content units) so it is at least `minPx` on screen. */
@@ -1143,7 +877,8 @@ export class DreameCardMap extends LitElement {
           const showName = roomPx > 70;
           const icon = room.icon && /^mdi:[a-z0-9-]+$/.test(room.icon) ? room.icon : "mdi:home-outline";
           return html`<div class="label ${showName || order ? "" : "icon-only"}" style="left:${sx}px;top:${sy}px;--room-color:${roomColor(room.id)}">
-            ${order ? html`<span class="order">${order}</span>` : showName ? html`<span class="name">${room.name}</span>` : html`<ha-icon icon=${escapeAttr(icon)}></ha-icon>`}
+            ${order ? html`<span class="order">${order}</span>` : html`<ha-icon icon=${escapeAttr(icon)}></ha-icon>`}
+            ${showName ? html`<span class="name">${room.name}</span>` : nothing}
           </div>`;
         })
       : [];
