@@ -782,7 +782,7 @@ export class DreameCard extends LitElement implements SheetHost {
               role="alertdialog"
               aria-label=${this.confirmation.label}
               @toggle=${(e: Event) => {
-                if ((e as ToggleEvent).newState === "closed") this._confirmationClosed();
+                if ((e as Event & { newState?: string }).newState === "closed") this._confirmationClosed();
               }}
             >
               <div class="confirm-content">
