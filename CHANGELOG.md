@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.9] - 2026-12-21
+
+### Fixes
+- **Glass theme sheets**: control dialogs now use an opaque, theme-aware surface with a clearer backdrop so the controls remain readable on transparent/glass Home Assistant themes.
+
 Every release of Dreame Card, newest first. Each one is also published as a [GitHub release](https://github.com/fabioscarparo/dreame-vacuum-card/releases) with the bundle attached.
 
 ## [0.1.8] - 2026-12-17
@@ -97,6 +102,7 @@ First release of **Dreame Vacuum Card**, a native-style Home Assistant dashboard
 - `Tasshack/dreame-vacuum` integration
 - Enable `camera.<name>_map_data` (*Current map data*) for the interactive vector map
 
+[0.1.9]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.9
 [0.1.8]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.8
 [0.1.7]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.7
 [0.1.6]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.6
