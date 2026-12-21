@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.13] - 2026-12-21
+
+### Fixes
+- **iPhone modal behavior**: use a fixed in-document sheet on iOS/WKWebView instead of the native HTML dialog, avoiding the iOS dialog tap reliability and background-scroll issues.
+- **Scroll position preservation**: opening the desktop native dialog now restores the exact page position captured before the dialog was shown.
+
 ## [0.1.12] - 2026-12-21
 
 ### Fixes
@@ -118,6 +124,7 @@ First release of **Dreame Vacuum Card**, a native-style Home Assistant dashboard
 - `Tasshack/dreame-vacuum` integration
 - Enable `camera.<name>_map_data` (*Current map data*) for the interactive vector map
 
+[0.1.13]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.13
 [0.1.12]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.12
 [0.1.11]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.11
 [0.1.10]: https://github.com/fabioscarparo/dreame-vacuum-card/releases/tag/v0.1.10

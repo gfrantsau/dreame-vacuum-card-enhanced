@@ -91,6 +91,11 @@ const NONE: never[] = [];
 const MAP_BOTTOM_BAND = 48;
 const DEBOUNCE_MS = 700;
 
+const isIOSWebView = () =>
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
 /** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
 function batteryIcon(level: number, charging: boolean): string {
   if (!Number.isFinite(level)) return "mdi:battery-unknown";
@@ -154,6 +159,8 @@ export class DreameCard extends LitElement implements SheetHost {
   private _stripRoom?: string;
   /** Sheet shown at the last render, to react when the user switches to another one. */
   private _shownSheet?: SheetName;
+  /** Scroll position captured before a native dialog is opened. */
+  private _pendingDialogScroll?: { x: number; y: number };
   /** Saved page scroll state while a sheet is open. */
   private _windowScrollLock?: {
     x: number;
@@ -1171,16 +1178,16 @@ export class DreameCard extends LitElement implements SheetHost {
 
   // ---------------------------------------------------------------- dialog
 
-  /** Prevents Home Assistant's top-level dashboard from scrolling behind the sheet. */
-  private _lockWindowScroll() {
+  /** Prevents the dashboard from scrolling behind a native dialog on non-iOS clients. */
+  private _lockWindowScroll(position = this._pendingDialogScroll ?? { x: window.scrollX, y: window.scrollY }) {
     if (this._windowScrollLock) return;
     const html = document.documentElement;
     const body = document.body;
-    const x = window.scrollX;
-    const y = window.scrollY;
+    const { x, y } = position;
     const onScroll = () => {
       if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
     };
+    this._pendingDialogScroll = undefined;
     this._windowScrollLock = {
       x,
       y,
@@ -1196,8 +1203,8 @@ export class DreameCard extends LitElement implements SheetHost {
     body.style.overscrollBehavior = "none";
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
+    requestAnimationFrame(onScroll);
   }
-
   /** Restores Home Assistant's page scrolling after the sheet closes. */
   private _unlockWindowScroll() {
     const lock = this._windowScrollLock;
@@ -1215,6 +1222,9 @@ export class DreameCard extends LitElement implements SheetHost {
   private _openSheet(name: SheetName) {
     this._options.close();
     if (name !== "remote") this._remoteHalt(true);
+    if (!this._sheet && !isIOSWebView()) {
+      this._pendingDialogScroll = { x: window.scrollX, y: window.scrollY };
+    }
     this._sheet = name;
     this.confirming = undefined;
     this.requestUpdate();
@@ -1225,16 +1235,32 @@ export class DreameCard extends LitElement implements SheetHost {
     this._options.close();
     this._remoteHalt(true);
     this._unlockWindowScroll();
+    this._pendingDialogScroll = undefined;
     this._sheet = undefined;
     this.confirming = undefined;
     this.requestUpdate();
   }
 
-  /** Opens or closes the native dialog to match the selected sheet; keeps the current room in view. Popovers place themselves. */
+  /** Blocks backdrop scrolling for the iOS fixed sheet without touching the dashboard scroll position. */
+  private _onIOSModalWheel(e: WheelEvent) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest(".dialog-content") || target?.closest(".dialog-tabs")) return;
+    e.preventDefault();
+  }
+
+  /** Blocks backdrop panning for the iOS fixed sheet without touching the dashboard scroll position. */
+  private _onIOSModalTouchMove(e: TouchEvent) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest(".dialog-content") || target?.closest(".dialog-tabs")) return;
+    e.preventDefault();
+  }
+
+  /** Opens or closes the native dialog for desktop clients. iOS renders a fixed sheet directly. */
   protected updated() {
     this._scrollStripToCurrent();
     this._onSheetSwitched();
     this.renderRoot.querySelectorAll(".map-rooms").forEach(updateFade);
+    if (isIOSWebView()) return;
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog) {
       dialog.style.colorScheme = this._hass?.themes?.darkMode ? "dark" : "light";
@@ -1270,9 +1296,10 @@ export class DreameCard extends LitElement implements SheetHost {
     return this._options.render(items, "listbox", id ? this.label(id) : "");
   }
 
-  /** The sheet dialog: title, tabs to switch sheet, content. Becomes a bottom sheet on phones. */
+  /** The sheet dialog. iOS uses a fixed in-document sheet because native dialogs are unreliable in WKWebView. */
   private _dialog() {
     const name = this._sheet;
+    if (!name) return nothing;
     const content = (() => {
       switch (name) {
         case "cleaning": return cleaningSheet(this);
@@ -1282,30 +1309,46 @@ export class DreameCard extends LitElement implements SheetHost {
         case "settings": return settingsSheet(this);
         case "history": return historySheet(this);
         case "remote": return remoteSheet(this);
-        default: return nothing;
       }
     })();
+
+    const body = html`
+      <div class="dialog-header">
+        <h2 class="dialog-title" id="sheet-title">${this.t(`sheet.${name}` as StringKey)}</h2>
+        <button class="icon-button" aria-label=${this.t("sheet.close")} @click=${() => this._closeSheet()}>
+          <ha-icon icon="mdi:close"></ha-icon>
+        </button>
+      </div>
+      ${name === "remote"
+        ? nothing
+        : html`<div class="dialog-tabs" role="tablist">
+            ${SHEETS.map((s) => html`<button class="chip" role="tab" aria-selected=${s.name === name ? "true" : "false"} aria-pressed=${s.name === name ? "true" : "false"} @click=${() => this._openSheet(s.name)}>
+              <ha-icon icon=${s.icon}></ha-icon><span>${this.t(`sheet.${s.name}` as StringKey)}</span>
+            </button>`)}
+          </div>`}
+      <div class="dialog-content">${content}</div>
+      ${this._selectMenu()}
+    `;
+
+    if (isIOSWebView()) {
+      return html`<div class="ios-dialog-backdrop"
+        @wheel=${(e: WheelEvent) => this._onIOSModalWheel(e)}
+        @touchmove=${(e: TouchEvent) => this._onIOSModalTouchMove(e)}
+        @click=${(e: Event) => e.target === e.currentTarget && Date.now() - this._options.closedAt > 300 && this._closeSheet()}
+      >
+        <div class=${name !== "remote" ? "ios-dialog tabbed" : "ios-dialog"} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+          ${body}
+        </div>
+      </div>`;
+    }
+
     return html`<dialog
-      class=${name && name !== "remote" ? "tabbed" : ""}
+      class=${name !== "remote" ? "tabbed" : ""}
       aria-labelledby="sheet-title"
       @close=${() => this._sheet && this._closeSheet()}
       @click=${(e: Event) => e.target === e.currentTarget && Date.now() - this._options.closedAt > 300 && this._closeSheet()}
     >
-      ${name
-        ? html`<div class="dialog-header">
-              <h2 class="dialog-title" id="sheet-title">${this.t(`sheet.${name}` as StringKey)}</h2>
-              <button class="icon-button" aria-label=${this.t("sheet.close")} @click=${() => this._closeSheet()}><ha-icon icon="mdi:close"></ha-icon></button>
-            </div>
-            ${name === "remote"
-              ? nothing
-              : html`<div class="dialog-tabs" role="tablist">
-                  ${SHEETS.map((s) => html`<button class="chip" role="tab" aria-selected=${s.name === name ? "true" : "false"} aria-pressed=${s.name === name ? "true" : "false"} @click=${() => this._openSheet(s.name)}>
-                    <ha-icon icon=${s.icon}></ha-icon><span>${this.t(`sheet.${s.name}` as StringKey)}</span>
-                  </button>`)}
-                </div>`}
-            <div class="dialog-content">${content}</div>
-            ${this._selectMenu()}`
-        : nothing}
+      ${body}
     </dialog>`;
   }
 }

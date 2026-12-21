@@ -748,7 +748,8 @@ export const cardStyles = css`
   }
 
   /* ---------------------------------------------------------- dialog */
-  dialog {
+  dialog,
+  .ios-dialog {
     width: min(580px, 95vw);
     max-height: min(85vh, 760px);
     padding: 0;
@@ -765,7 +766,8 @@ export const cardStyles = css`
     overscroll-behavior: contain;
   }
   /* Sheets with tabs keep one height, so switching tab doesn't make the dialog jump */
-  dialog.tabbed {
+  dialog.tabbed,
+  .ios-dialog.tabbed {
     height: min(80vh, 720px);
   }
   dialog[open] {
@@ -783,6 +785,43 @@ export const cardStyles = css`
       opacity: 0;
       transform: scale(0.96);
     }
+  }
+
+  /* iOS/WKWebView sheet: stay in the document, cover the viewport, and never move the page scroll position. */
+  .ios-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: var(--ha-space-4, 16px);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ios-dialog {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    margin: 0;
+    border: none;
+    padding: 0;
+    background: Canvas;
+    color: var(--primary-text-color);
+    color-scheme: light dark;
+    border-radius: var(--ha-dialog-border-radius, var(--ha-border-radius-3xl, 24px));
+    box-shadow: var(--ha-box-shadow-l, 0 16px 32px -6px rgba(0, 0, 0, 0.2));
+    overflow: hidden;
+    overscroll-behavior: contain;
+    animation: dialog-in var(--ha-animation-duration-normal, 250ms) ease-out;
+    font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
+    -webkit-font-smoothing: antialiased;
   }
   .dialog-header,
   .dialog-tabs {
@@ -824,6 +863,8 @@ export const cardStyles = css`
     overflow: auto;
     padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
     overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
   .dialog-tabs {
     position: relative;
@@ -834,12 +875,14 @@ export const cardStyles = css`
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    touch-action: pan-x;
   }
   .dialog-tabs .chip {
     flex: none;
   }
   @media (max-width: 870px), (max-height: 500px) {
-    dialog {
+    dialog,
+    .ios-dialog {
       width: 100vw;
       max-width: 100vw;
       margin: auto 0 0;
@@ -848,7 +891,8 @@ export const cardStyles = css`
       padding-bottom: var(--safe-area-inset-bottom, 0px);
     }
     /* Bottom sheet: dvh follows the visible height when the browser bars come and go */
-    dialog.tabbed {
+    dialog.tabbed,
+    .ios-dialog.tabbed {
       height: 85vh;
       height: 85dvh;
     }
