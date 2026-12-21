@@ -49,11 +49,6 @@ jobs:
       - name: Compare generated bundle with committed dist
         run: git diff --exit-code -- dist/dreame-vacuum-card.js
 
-      - name: Read version
-        id: version
-        shell: bash
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,6 +60,6 @@ jobs:
           fi
           gh release create "v$VERSION" \
             "dist/dreame-vacuum-card.js" \
-            --target "$(git rev-parse HEAD)"
+            --target "$(git rev-parse HEAD)" \
             --title "Dreame Vacuum Card v$VERSION" \
             --generate-notes
