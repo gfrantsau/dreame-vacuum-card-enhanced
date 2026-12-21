@@ -471,19 +471,39 @@ export class DreameCardMap extends LitElement {
     }
     .floor-grid {
       fill: url(#floor-grid);
-      opacity: 0.24;
+      opacity: 0.30;
+      pointer-events: none;
+    }
+    .floor-boundary {
+      fill: none;
+      stroke: #b7c8e2;
+      stroke-opacity: 0.72;
+      stroke-width: 0.62;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+    .floor-boundary-glow {
+      fill: none;
+      stroke: #85c1e9;
+      stroke-opacity: 0.14;
+      stroke-width: 2.8;
+      vector-effect: non-scaling-stroke;
+      filter: blur(2px);
       pointer-events: none;
     }
     .walls {
-      fill: #a8c4e8;
-      opacity: 0.76;
+      fill: none;
+      stroke: #a8c4e8;
+      stroke-opacity: 0.22;
+      stroke-width: 0.45;
+      vector-effect: non-scaling-stroke;
     }
     .room {
       fill: var(--room-color);
-      fill-opacity: 0.20;
-      stroke: #a8c4e8;
-      stroke-opacity: 0.55;
-      stroke-width: 0.72;
+      fill-opacity: 0.08;
+      stroke: #b7c8e2;
+      stroke-opacity: 0.48;
+      stroke-width: 0.55;
       vector-effect: non-scaling-stroke;
       transition: fill-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out,
         stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
@@ -491,29 +511,29 @@ export class DreameCardMap extends LitElement {
     .room-glow {
       fill: none;
       stroke: var(--room-color);
-      stroke-width: 3.2;
-      stroke-opacity: 0.18;
+      stroke-width: 2.8;
+      stroke-opacity: 0.09;
       vector-effect: non-scaling-stroke;
-      filter: blur(3px);
+      filter: blur(2.4px);
       pointer-events: none;
       transition: stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
     }
     :host([mode="rooms"]) .room {
-      fill-opacity: 0.30;
-      stroke-opacity: 0.62;
+      fill-opacity: 0.18;
+      stroke-opacity: 0.58;
     }
     :host([mode="rooms"]) .room-glow {
-      stroke-opacity: 0.24;
+      stroke-opacity: 0.13;
     }
     :host([mode="rooms"]) .room.selected,
     .room.selected {
-      fill-opacity: 0.62;
-      stroke: #dce9fb;
-      stroke-opacity: 0.86;
+      fill-opacity: 0.42;
+      stroke: #e2ecfb;
+      stroke-opacity: 0.82;
     }
     :host([mode="rooms"]) .room.selected + .room-glow,
     .room.selected + .room-glow {
-      stroke-opacity: 0.46;
+      stroke-opacity: 0.30;
     }
     .room.hidden-room {
       opacity: 0.08;
@@ -829,13 +849,15 @@ export class DreameCardMap extends LitElement {
           <stop offset="60%" stop-color="#121a2c"></stop>
           <stop offset="100%" stop-color="#0d1424"></stop>
         </linearGradient>
-        <pattern id="floor-grid" width="22" height="22" patternUnits="userSpaceOnUse">
-          <path d="M 22 0 L 0 0 0 22" fill="none" stroke="rgba(74,100,146,0.18)" stroke-width="0.8"></path>
+        <pattern id="floor-grid" width="3" height="3" patternUnits="userSpaceOnUse">
+          <path d="M 3 0 L 0 0 0 3" fill="none" stroke="rgba(110,139,177,0.22)" stroke-width="0.32"></path>
         </pattern>
       </defs>
       <g transform="scale(${ps})" shape-rendering="crispEdges">
         <path class="floor" d=${m.floor}></path>
         <path class="floor-grid" d=${m.floor}></path>
+        <path class="floor-boundary-glow" d=${m.floor}></path>
+        <path class="floor-boundary" d=${m.floor}></path>
         ${m.segments.map(
           (s) => svg`
             <path class="room ${sel.has(s.id) ? "selected" : ""} ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>
@@ -942,8 +964,7 @@ export class DreameCardMap extends LitElement {
           const showName = roomPx > 70;
           const icon = room.icon && /^mdi:[a-z0-9-]+$/.test(room.icon) ? room.icon : "mdi:home-outline";
           return html`<div class="label ${showName || order ? "" : "icon-only"}" style="left:${sx}px;top:${sy}px;--room-color:${roomColor(room.id)}">
-            ${order ? html`<span class="order">${order}</span>` : html`<ha-icon icon=${escapeAttr(icon)}></ha-icon>`}
-            ${showName ? html`<span class="name">${room.name}</span>` : nothing}
+            ${order ? html`<span class="order">${order}</span>` : showName ? html`<span class="name">${room.name}</span>` : html`<ha-icon icon=${escapeAttr(icon)}></ha-icon>`}
           </div>`;
         })
       : [];
