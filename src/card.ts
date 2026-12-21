@@ -28,21 +28,9 @@ import { numberInput, onKey, selectPill } from "./controls";
 import { HAS_POPOVER, Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
-import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, updateFade, wheelToHorizontal } from "./scroll";
+import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, wheelToHorizontal } from "./scroll";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
-import {
-  QUICK,
-  SHEETS,
-  cleaningSheet,
-  historySheet,
-  maintenanceSheet,
-  remoteSheet,
-  roomsSheet,
-  settingsSheet,
-  stationSheet,
-  type SheetHost,
-  type SheetName,
-} from "./sheets";
+import { QUICK, SHEETS, type SheetHost, type SheetName } from "./sheets";
 import { ALL_MODES, type CardConfig, type HassEntity, type HomeAssistant, type Mode, type Point, type Section, type Zone } from "./types";
 
 declare const __VERSION__: string;
@@ -72,16 +60,6 @@ const IDLE = new Set(["idle", "completed", "complete", "off", "standby", "no_tas
 const TANK_OK = new Set(["installed", "enabled", "normal", "ok", "sufficient", "available", "idle"]);
 const TANK_KEYS = ["sensor.clean_water_tank_status", "sensor.dirty_water_tank_status", "sensor.dust_bag_status", "sensor.detergent_status"];
 const PENDING_MS = 5000;
-/**
- * Move per direction, normal and fast: velocity in mm/s (forward positive), rotation in
- * degrees (left positive), within the service's -600..600 and -360..360.
- */
-const REMOTE_MOVES: Record<RemoteDir, (fast: boolean) => { rotation: number; velocity: number }> = {
-  forward: (fast) => ({ rotation: 0, velocity: fast ? 300 : 150 }),
-  back: (fast) => ({ rotation: 0, velocity: fast ? -200 : -100 }),
-  left: (fast) => ({ rotation: fast ? 90 : 45, velocity: 0 }),
-  right: (fast) => ({ rotation: fast ? -90 : -45, velocity: 0 }),
-};
 /** One empty list for hidden layers, so the map sees the same value every render. */
 const NONE: never[] = [];
 /** Height of the band at the bottom of the map kept free for the room strip or the hint, in px. */
