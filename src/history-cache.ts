@@ -21,75 +21,76 @@ const VALID_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const INVALID_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 500;
 
-let loaded = false;
-const cache = new Map<string, HistoryMapCacheEntry>();
-
-function storage(): StorageLike | undefined {
+function defaultStorage(): StorageLike | undefined {
   return (globalThis as typeof globalThis & { localStorage?: StorageLike }).localStorage;
 }
 
-function loadPersistentCache() {
-  if (loaded) return;
-  loaded = true;
+export class HistoryMapCache {
+  private readonly cache = new Map<string, HistoryMapCacheEntry>();
 
-  try {
-    const raw = storage()?.getItem(STORAGE_KEY);
-    if (!raw) return;
+  constructor(private readonly persistentStorage = defaultStorage()) {
+    this.load();
+  }
 
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return;
+  get(key: string, now = Date.now()): HistoryMapCacheStatus | undefined {
+    const entry = this.cache.get(key);
+    if (!entry) return undefined;
 
-    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (
-        value &&
-        typeof value === "object" &&
-        ((value as HistoryMapCacheEntry).status === "valid" || (value as HistoryMapCacheEntry).status === "invalid") &&
-        Number.isFinite((value as HistoryMapCacheEntry).checkedAt)
-      ) {
-        cache.set(key, value as HistoryMapCacheEntry);
-      }
+    const ttl = entry.status === "valid" ? VALID_TTL_MS : INVALID_TTL_MS;
+    if (now - entry.checkedAt >= ttl) {
+      this.cache.delete(key);
+      this.persist();
+      return undefined;
     }
-  } catch {
-    storage()?.removeItem(STORAGE_KEY);
-  }
-}
 
-function persistCache() {
-  try {
-    const entries = [...cache.entries()]
-      .sort(([, a], [, b]) => b.checkedAt - a.checkedAt)
-      .slice(0, MAX_ENTRIES);
-    storage()?.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
-  } catch {
-    // localStorage may be unavailable, full, or disabled; memory caching still works.
-  }
-}
-
-export function getHistoryMapCache(key: string, now = Date.now()): HistoryMapCacheStatus | undefined {
-  loadPersistentCache();
-  const entry = cache.get(key);
-  if (!entry) return undefined;
-
-  const ttl = entry.status === "valid" ? VALID_TTL_MS : INVALID_TTL_MS;
-  if (now - entry.checkedAt >= ttl) {
-    cache.delete(key);
-    persistCache();
-    return undefined;
+    return entry.status;
   }
 
-  return entry.status;
-}
+  set(key: string, status: HistoryMapCacheStatus, now = Date.now()): void {
+    this.cache.set(key, { status, checkedAt: now });
 
-export function setHistoryMapCache(key: string, status: HistoryMapCacheStatus, now = Date.now()): void {
-  loadPersistentCache();
-  cache.set(key, { status, checkedAt: now });
+    if (this.cache.size > MAX_ENTRIES) {
+      const oldest = [...this.cache.entries()]
+        .sort(([, a], [, b]) => a.checkedAt - b.checkedAt)[0]?.[0];
+      if (oldest) this.cache.delete(oldest);
+    }
 
-  if (cache.size > MAX_ENTRIES) {
-    const oldest = [...cache.entries()].sort(([, a], [, b]) => a.checkedAt - b.checkedAt)[0]?.[0];
-    if (oldest) cache.delete(oldest);
+    this.persist();
   }
 
-  persistCache();
+  private load() {
+    try {
+      const raw = this.persistentStorage?.getItem(STORAGE_KEY);
+      if (!raw) return;
+
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return;
+
+      for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+        if (
+          value &&
+          typeof value === "object" &&
+          ((value as HistoryMapCacheEntry).status === "valid" || (value as HistoryMapCacheEntry).status === "invalid") &&
+          Number.isFinite((value as HistoryMapCacheEntry).checkedAt)
+        ) {
+          this.cache.set(key, value as HistoryMapCacheEntry);
+        }
+      }
+    } catch {
+      this.persistentStorage?.removeItem(STORAGE_KEY);
+    }
+  }
+
+  private persist() {
+    try {
+      const entries = [...this.cache.entries()]
+        .sort(([, a], [, b]) => b.checkedAt - a.checkedAt)
+        .slice(0, MAX_ENTRIES);
+      this.persistentStorage?.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+    } catch {
+      // localStorage may be unavailable, full, or disabled; memory caching still works.
+    }
+  }
 }
 
 export function historyMapKey(url: string): HistoryMapKey {
