@@ -59,7 +59,12 @@ export function isUsable(st?: HassEntity): st is HassEntity {
 function better(hass: HomeAssistant, candidate: string, current: string): boolean {
   const a = hass.states[candidate];
   const b = hass.states[current];
-  const score = (s?: HassEntity) => (s ? (s.attributes.restored ? 1 : 0) + (hasValue(s) ? 2 : 0) : 0);
+  const score = (s?: HassEntity) => {
+    if (!s) return -1;
+    const valid = !NO_VALUE.has(s.state);
+    if (valid) return s.attributes.restored ? 1 : 2;
+    return s.attributes.restored ? 0 : 1;
+  };
   return score(a) > score(b);
 }
 
@@ -118,23 +123,6 @@ export function firstDevice(hass: HomeAssistant): string | undefined {
     (e) => e.platform === DOMAIN && e.entity_id.startsWith("vacuum.") && e.device_id,
   );
   return entry?.device_id ?? undefined;
-}
-
-/**
- * Installed version of the dreame-vacuum integration, from the update entity
- * the Marketplace (or HACS) creates for it. Matched by the integration's icon
- * or by its repository, named dreame-vacuum, so that other repositories with
- * "dreame vacuum" in their name, such as this card, are not taken for it.
- */
-export function integrationVersion(hass: HomeAssistant): string | undefined {
-  const repo = /github\.com\/[^/]+\/dreame-vacuum(?:[/?#]|$)/i;
-  const update = Object.values(hass.states).find(
-    (s) =>
-      s.entity_id.startsWith("update.") &&
-      (String(s.attributes.entity_picture ?? "").includes(`/${DOMAIN}/icon`) || repo.test(String(s.attributes.release_url ?? ""))),
-  );
-  const version = update?.attributes.installed_version;
-  return typeof version === "string" ? version : undefined;
 }
 
 /**
