@@ -13,7 +13,7 @@
 // entity of the robot changes.
 
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
-import { DOMAIN, entityLabel, floorOf, hasValue, humanize, isMc1808, isUsable, listRooms, mc1808CleaningParams, resolve, RUNNING, supportedModes, type Resolved, type RoomInfo } from "./entities";
+import { DOMAIN, entityLabel, floorOf, hasValue, humanize, isMc1808, isUsable, listRooms, mc1808CleaningParams, resolve, RUNNING, type Resolved, type RoomInfo } from "./entities";
 import { t } from "./localize";
 import { HAS_POPOVER, Popover } from "./popover";
 import { STATION_ACTIONS } from "./sheets";
