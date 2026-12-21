@@ -464,6 +464,12 @@ export class DreameCard extends LitElement implements SheetHost {
     });
   }
 
+  private _updateTimePickerPreview() {
+    const picker = this.timePicker;
+    const value = this.renderRoot.querySelector<HTMLElement>(".time-picker-value");
+    if (!picker || !value) return;
+    value.textContent = `${String(picker.hour).padStart(2, "0")}:${String(picker.minute).padStart(2, "0")}`;
+  }
   private _timePickerScroll(unit: "hour" | "minute", ev: Event) {
     const picker = this.timePicker;
     const wheel = ev.currentTarget as HTMLElement;
@@ -472,16 +478,18 @@ export class DreameCard extends LitElement implements SheetHost {
     const index = Math.min(max, Math.max(0, Math.round(wheel.scrollTop / 44)));
     picker[unit] = index;
     this._updateTimeWheelSelection(wheel, index);
+    this._updateTimePickerPreview();
   }
 
   private _timePickerSelect(unit: "hour" | "minute", index: number) {
     const picker = this.timePicker;
     if (!picker) return;
     picker[unit] = index;
-    const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit="" + unit + ""]");
+    const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit=\"" + unit + "\"]");
     if (wheel) {
       wheel.scrollTo({ top: index * 44, behavior: "smooth" });
       this._updateTimeWheelSelection(wheel, index);
+      this._updateTimePickerPreview();
     }
   }
 
@@ -489,7 +497,7 @@ export class DreameCard extends LitElement implements SheetHost {
     const picker = this.timePicker;
     if (!picker) return;
     for (const [unit, value] of [["hour", picker.hour], ["minute", picker.minute]] as const) {
-      const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit="" + unit + ""]");
+      const wheel = this.renderRoot.querySelector<HTMLElement>(".time-wheel[data-unit=\"" + unit + "\"]");
       if (!wheel) continue;
       wheel.scrollTop = value * 44;
       this._updateTimeWheelSelection(wheel, value);
@@ -836,6 +844,7 @@ export class DreameCard extends LitElement implements SheetHost {
               </div>
             </div>
           </dialog>`
+        : nothing}
       ${this.timePicker
         ? html`<dialog
             class="time-picker-dialog"
@@ -868,7 +877,6 @@ export class DreameCard extends LitElement implements SheetHost {
               </div>
             </div>
           </dialog>`
-        : nothing}
         : nothing}
     </ha-card>
   `;
