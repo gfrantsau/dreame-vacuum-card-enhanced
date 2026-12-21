@@ -131,7 +131,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Photo and details of the obstacle tapped on the map. */
   private _obstaclePop = new Popover(this, "obstacle-pop", 240);
   private _extrasCache?: { key?: HassEntity; furniture: Furniture[]; carpets: number[][]; obstacles: Obstacle[] };
-  private _historyMapStatus = new Map<string, HistoryMapStatus>();
+  private _historyMapStatus = new Map<string, { status: HistoryMapStatus; token?: string }>();
   private _requestUpdate() {
     this.requestUpdate();
     this._sheetDialog?.requestUpdate();
@@ -332,21 +332,40 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   historyMapStatus(url: string): HistoryMapStatus {
-    const current = this._historyMapStatus.get(url);
-    if (current === "valid" || current === "invalid" || current === "loading") return current;
+    const parsed = this._historyMapKey(url);
+    const cached = this._historyMapStatus.get(parsed.key);
 
-    this._historyMapStatus.set(url, "loading");
+    if (cached?.status === "valid") return "valid";
+    if (cached?.status === "loading" && cached.token === parsed.token) return "loading";
+    if (cached?.status === "invalid" && cached.token === parsed.token) return "invalid";
+
+    this._historyMapStatus.set(parsed.key, { status: "loading", token: parsed.token });
     const image = new Image();
     image.onload = () => {
-      this._historyMapStatus.set(url, "valid");
+      const current = this._historyMapStatus.get(parsed.key);
+      if (current?.token !== parsed.token) return;
+      this._historyMapStatus.set(parsed.key, { status: "valid", token: parsed.token });
       this._requestUpdate();
     };
     image.onerror = () => {
-      this._historyMapStatus.set(url, "invalid");
+      const current = this._historyMapStatus.get(parsed.key);
+      if (current?.token !== parsed.token) return;
+      this._historyMapStatus.set(parsed.key, { status: "invalid", token: parsed.token });
       this._requestUpdate();
     };
     image.src = url;
     return "loading";
+  }
+
+  private _historyMapKey(url: string): { key: string; token?: string } {
+    try {
+      const parsed = new URL(url, window.location.origin);
+      const token = parsed.searchParams.get("token") ?? undefined;
+      parsed.searchParams.delete("token");
+      return { key: parsed.toString(), token };
+    } catch {
+      return { key: url };
+    }
   }
 
   /** Entity name without the robot (and room) name. */
