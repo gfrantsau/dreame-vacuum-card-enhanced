@@ -30,7 +30,7 @@ import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
 import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, wheelToHorizontal } from "./scroll";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
-import { QUICK, SHEETS, type SheetHost, type SheetName } from "./sheets";
+import { QUICK, SHEETS, type HistoryMapStatus, type SheetHost, type SheetName } from "./sheets";
 import { ALL_MODES, type CardConfig, type HassEntity, type HomeAssistant, type Mode, type Point, type Section, type Zone } from "./types";
 
 declare const __VERSION__: string;
@@ -131,6 +131,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Photo and details of the obstacle tapped on the map. */
   private _obstaclePop = new Popover(this, "obstacle-pop", 240);
   private _extrasCache?: { key?: HassEntity; furniture: Furniture[]; carpets: number[][]; obstacles: Obstacle[] };
+  private _historyMapStatus = new Map<string, HistoryMapStatus>();
   private _requestUpdate() {
     this.requestUpdate();
     this._sheetDialog?.requestUpdate();
@@ -202,6 +203,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this._floor = undefined;
     this._repeats = 1;
     this._pending.clear();
+    this._historyMapStatus.clear();
     this._drafts.clear();
     if (this._pendingExpiryTimer !== undefined) {
       clearTimeout(this._pendingExpiryTimer);
@@ -271,6 +273,7 @@ export class DreameCard extends LitElement implements SheetHost {
     for (const d of this._drafts.values()) window.clearTimeout(d.timer);
     this._drafts.clear();
     this._pending.clear();
+    this._historyMapStatus.clear();
     if (this._pendingExpiryTimer !== undefined) {
       clearTimeout(this._pendingExpiryTimer);
       this._pendingExpiryTimer = undefined;
@@ -326,6 +329,24 @@ export class DreameCard extends LitElement implements SheetHost {
     const p = this._pending.get(id);
     if (p && p.until > Date.now()) return p.value;
     return this.st(id)?.state;
+  }
+
+  historyMapStatus(url: string): HistoryMapStatus {
+    const current = this._historyMapStatus.get(url);
+    if (current === "valid" || current === "invalid" || current === "loading") return current;
+
+    this._historyMapStatus.set(url, "loading");
+    const image = new Image();
+    image.onload = () => {
+      this._historyMapStatus.set(url, "valid");
+      this._requestUpdate();
+    };
+    image.onerror = () => {
+      this._historyMapStatus.set(url, "invalid");
+      this._requestUpdate();
+    };
+    image.src = url;
+    return "loading";
   }
 
   /** Entity name without the robot (and room) name. */

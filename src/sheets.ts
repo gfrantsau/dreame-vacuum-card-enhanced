@@ -62,6 +62,7 @@ export interface SheetHost extends Host {
   registerSheetDialog(dialog: HTMLElement & { requestUpdate(): void }): void;
   unregisterSheetDialog(dialog: HTMLElement): void;
   restoreSheetScroll(snapshot: ScrollSnapshot): void;
+  historyMapStatus(url: string): HistoryMapStatus;
 }
 
 type Group = [StringKey, string[]];
@@ -430,9 +431,25 @@ function weekdays(host: Host, mask: string): string {
 
 /** Totals, recent cleanings with their maps, and obstacle photos. */
 export type HistoryRun = Record<string, any> & { key: string };
+export type HistoryMapStatus = "loading" | "valid" | "invalid";
 
-export function historyRunsWithMaps(runs: HistoryRun[], pictures: Record<string, string>): HistoryRun[] {
-  return runs.filter((run) => typeof pictures[run.key] === "string" && pictures[run.key].length > 0);
+export function historyRunsWithMaps(
+  runs: HistoryRun[],
+  pictures: string[],
+  getStatus: (url: string) => HistoryMapStatus,
+): { runs: Array<{ run: HistoryRun; pic: string }>; pending: boolean } {
+  const visible: Array<{ run: HistoryRun; pic: string }> = [];
+  let pending = false;
+
+  runs.forEach((run, index) => {
+    const pic = pictures[index];
+    if (!pic) return;
+    const status = getStatus(pic);
+    if (status === "valid") visible.push({ run, pic });
+    else if (status === "loading") pending = true;
+  });
+
+  return { runs: visible, pending };
 }
 
 export function historySheet(host: SheetHost) {
@@ -442,8 +459,8 @@ export function historySheet(host: SheetHost) {
         .filter(([, v]) => v && typeof v === "object" && "timestamp" in (v as object))
         .map(([key, v]) => ({ key, ...(v as Record<string, any>) }) as HistoryRun)
     : [];
-  const pictures = (host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>;
-  const runsWithMaps = historyRunsWithMaps(runs, pictures);
+  const pictures = Object.values((host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>);
+  const history = historyRunsWithMaps(runs, pictures, (url) => host.historyMapStatus(url));
   const obstacles = Object.entries((host.mapCamera?.attributes.obstacles ?? {}) as Record<string, any>);
   const obstaclePics = Object.entries((host.mapCamera?.attributes.obstacle_picture ?? {}) as Record<string, string>);
   const picFor = (id: string) => obstaclePics.find(([label]) => label.split(":")[0] === id)?.[1];
@@ -451,12 +468,11 @@ export function historySheet(host: SheetHost) {
     ${group(host, "group.totals", TOTALS.slice(0, 4))}
     <section class="group">
       <h3 class="group-title">${host.t("group.runs")}</h3>
-      ${runsWithMaps.length
+      ${history.runs.length
         ? html`<div class="runs">
-            ${runsWithMaps.map((r) => {
+            ${history.runs.map(({ run: r, pic }) => {
               const key = `run-${r.key}`;
               const open = host.expanded.has(key);
-              const pic = pictures[r.key];
               return html`<div class="run">
                 <div class="run-head">
                   <ha-icon class="run-icon ${r.completed ? "ok" : "ko"}" icon=${r.completed ? "mdi:check-circle-outline" : "mdi:alert-circle-outline"}
@@ -476,7 +492,9 @@ export function historySheet(host: SheetHost) {
               </div>`;
             })}
           </div>`
-        : html`<p class="empty">${host.t("history.empty")}</p>`}
+        : history.pending
+          ? html`<p class="empty">${host.t("map.loading")}</p>`
+          : html`<p class="empty">${host.t("history.empty")}</p>`}
     </section>
     ${obstacles.length
       ? html`<section class="group">
