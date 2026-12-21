@@ -13,6 +13,11 @@ import { hasValue, isUsable, type Resolved } from "./entities";
 import type { HassEntity, HomeAssistant } from "./types";
 import type { StringKey } from "./localize";
 
+export interface ConfirmationRequest {
+  label: string;
+  action: () => void;
+}
+
 /** What a row needs from the card. */
 export interface Host {
   hass: HomeAssistant;
@@ -35,17 +40,15 @@ export interface Host {
   press(id: string): void;
   setTime(id: string, value: string): void;
   moreInfo(id: string): void;
-  /** Entity id whose button waits for a confirmation, if any. */
-  confirming?: string;
-  confirm(id: string | undefined): void;
+  /** Pending confirmation popup, if any. */
+  confirmation?: ConfirmationRequest;
+  confirm(request: ConfirmationRequest | undefined): void;
 }
 
 
 export interface RowOptions {
   roomName?: string;
   label?: string;
-  /** Ask before pressing (resets and other irreversible buttons). */
-  confirm?: boolean;
 }
 
 /** Keyboard activation (Enter, Space) for elements with role="button". */
@@ -172,15 +175,12 @@ export function numberInput(host: Host, st: HassEntity, name: string) {
   </div>`;
 }
 
-/** Run button; a first tap asks and a second tap executes the entity button. */
+/** Run button; every press goes through the shared confirmation popup. */
 function runButton(host: Host, st: HassEntity, name: string) {
-  if (host.confirming === st.entity_id) {
-    return html`<div class="confirm">
-      <button class="text-button" @click=${() => host.confirm(undefined)}>${host.t("common.cancel")}</button>
-      <button class="text-button danger" @click=${() => { host.confirm(undefined); host.press(st.entity_id); }}>Sure?</button>
-    </div>`;
-  }
-  return html`<button class="text-button" aria-label=${name} @click=${() => host.confirm(st.entity_id)}>
+  return html`<button class="text-button" aria-label=${name} @click=${() => host.confirm({
+    label: name,
+    action: () => host.press(st.entity_id),
+  })}>
     <ha-icon icon="mdi:play"></ha-icon>
   </button>`;
 }
