@@ -445,6 +445,10 @@ export class DreameCardMap extends LitElement {
       touch-action: pan-y;
       border-radius: var(--ha-border-radius-lg, 12px);
       --map-accent: var(--card-accent, var(--primary-color));
+      background:
+        radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--map-accent) 9%, transparent), transparent 58%),
+        linear-gradient(160deg, #0b1020 0%, #121a2c 58%, #0d1424 100%);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--map-accent) 16%, transparent);
     }
     :host([interactive]) {
       touch-action: none;
@@ -457,24 +461,36 @@ export class DreameCardMap extends LitElement {
       display: block;
     }
     .floor {
-      fill: var(--disabled-color, #bdbdbd);
-      opacity: 0.45;
+      fill: url(#floor-gradient);
+      opacity: 0.96;
+    }
+    .floor-grid {
+      fill: url(#floor-grid);
+      opacity: 0.5;
+      pointer-events: none;
     }
     .walls {
-      fill: var(--primary-text-color);
-      opacity: 0.55;
+      fill: #e8eef8;
+      opacity: 0.58;
     }
     .room {
       fill: var(--room-color);
-      opacity: 0.4;
-      transition: opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
+      fill-opacity: 0.30;
+      stroke: var(--room-color);
+      stroke-opacity: 0.18;
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+      transition: fill-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out,
+        stroke-opacity var(--ha-animation-duration-fast, 150ms) ease-in-out;
     }
     :host([mode="rooms"]) .room {
-      opacity: 0.22;
+      fill-opacity: 0.15;
+      stroke-opacity: 0.10;
     }
     :host([mode="rooms"]) .room.selected,
     .room.selected {
-      opacity: 0.8;
+      fill-opacity: 0.72;
+      stroke-opacity: 0.48;
     }
     .room.hidden-room {
       opacity: 0.08;
@@ -486,10 +502,11 @@ export class DreameCardMap extends LitElement {
     .path {
       fill: none;
       stroke: var(--dreame-card-path-color, var(--dreame-vacuum-card-path-color, #fff));
-      stroke-opacity: 0.9;
+      stroke-opacity: 0.94;
       stroke-width: 1.5;
       stroke-linejoin: round;
       stroke-linecap: round;
+      filter: drop-shadow(0 0 2px rgba(255,255,255,0.28));
     }
     .carpet {
       fill: var(--primary-text-color);
@@ -577,20 +594,24 @@ export class DreameCardMap extends LitElement {
       cursor: move;
     }
     .charger-base {
-      fill: var(--card-background-color, #fff);
+      fill: rgba(10, 15, 26, 0.90);
       stroke: var(--success-color, #43a047);
       stroke-width: 2;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.34));
     }
     .charger-bolt {
       fill: var(--success-color, #43a047);
     }
     .robot-body {
-      fill: var(--card-background-color, #fff);
+      fill: rgba(10, 15, 26, 0.92);
       stroke: var(--map-accent);
       stroke-width: 2.5;
+      filter: drop-shadow(0 2px 7px rgba(0,0,0,0.38));
     }
     .robot-lidar {
-      fill: var(--map-accent);
+      fill: #eef4ff;
+      stroke: var(--map-accent);
+      stroke-width: 1.25;
     }
     .labels {
       position: absolute;
@@ -607,12 +628,15 @@ export class DreameCardMap extends LitElement {
       padding: 2px 8px 2px 4px;
       box-sizing: border-box;
       border-radius: var(--ha-border-radius-pill, 9999px);
-      background: var(--card-background-color, #fff);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      background: rgba(10, 15, 26, 0.72);
+      border: 1px solid rgba(255,255,255,0.10);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       font-size: var(--ha-font-size-xs, 10px);
       font-weight: var(--ha-font-weight-medium, 500);
       line-height: 16px;
-      color: var(--primary-text-color);
+      color: #eaf1ff;
       white-space: nowrap;
       --mdc-icon-size: 14px;
     }
@@ -710,17 +734,21 @@ export class DreameCardMap extends LitElement {
       height: 36px;
       border-radius: var(--ha-border-radius-md, 8px);
       border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-      background: var(--card-background-color, #fff);
-      color: var(--primary-text-color);
+      background: rgba(10, 15, 26, 0.72);
+      border-color: rgba(255,255,255,0.10);
+      color: #dce6f7;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.20);
       --mdc-icon-size: 20px;
     }
     .controls button:hover {
-      background: color-mix(in srgb, var(--primary-text-color) 6%, var(--card-background-color, #fff));
+      background: rgba(20, 29, 47, 0.84);
     }
     .controls button:focus-visible {
       outline: 2px solid var(--map-accent);
@@ -772,8 +800,19 @@ export class DreameCardMap extends LitElement {
     const hidden = new Set(this.rooms.filter((r) => r.hidden).map((r) => r.id));
     const poly = (pts: number[]) => pts.join(" ");
     return svg`
+      <defs>
+        <linearGradient id="floor-gradient" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0f1728"></stop>
+          <stop offset="58%" stop-color="#151f34"></stop>
+          <stop offset="100%" stop-color="#0d1526"></stop>
+        </linearGradient>
+        <pattern id="floor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"></path>
+        </pattern>
+      </defs>
       <g transform="scale(${ps})" shape-rendering="crispEdges">
         <path class="floor" d=${m.floor}></path>
+        <path class="floor-grid" d=${m.floor}></path>
         ${m.segments.map(
           (s) => svg`<path class="room ${sel.has(s.id) ? "selected" : ""} ${hidden.has(s.id) ? "hidden-room" : ""}" style="--room-color:${roomColor(s.id)}" d=${s.d}></path>`,
         )}
