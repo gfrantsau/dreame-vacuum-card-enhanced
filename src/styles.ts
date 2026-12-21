@@ -275,9 +275,9 @@ export const cardStyles = css`
     position: relative;
     border-radius: 16px;
     overflow: hidden;
-    background: linear-gradient(160deg, rgb(15, 21, 35) 0%, rgb(27, 37, 60) 100%);
+    background: linear-gradient(160deg, #0b1020 0%, #121a2c 60%, #0d1424 100%);
     box-shadow:
-      0 0 0 1px rgba(74, 100, 146, 0.16) inset,
+      0 0 0 1px rgba(76, 141, 255, 0.16) inset,
       0 10px 30px -18px rgba(0,0,0,0.9);
   }
   .map-wrap::before {
@@ -286,7 +286,7 @@ export const cardStyles = css`
     inset: 0;
     pointer-events: none;
     background:
-      radial-gradient(circle at 1px 1px, rgba(74,100,146,0.14) 1px, transparent 1.4px) 0 0 / 18px 18px;
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 1.4px) 0 0 / 18px 18px;
   }
   dreame-card-map {
     width: 100%;
