@@ -1148,17 +1148,19 @@ export const cardStyles = css`
   a.text-button {
     text-decoration: none;
   }
-  /* Confirmation uses the same compact surface and entrance motion as dropdown menus. */
+  /* Confirmation matches the compact dropdown surface, including its glass-like material and entrance motion. */
   .confirm-dialog {
     width: min(320px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
     margin: auto;
     padding: var(--ha-space-2, 8px) 0;
-    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border: 1px solid color-mix(in srgb, var(--primary-text-color) 16%, transparent);
     border-radius: var(--ha-border-radius-lg, 12px);
-    background: var(--card-background-color, #fff);
+    background: color-mix(in srgb, var(--card-background-color, Canvas) 72%, transparent);
     color: var(--primary-text-color);
     box-shadow: var(--ha-box-shadow-m, 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16));
+    backdrop-filter: blur(20px) saturate(1.15);
+    -webkit-backdrop-filter: blur(20px) saturate(1.15);
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
     overflow: hidden;
   }
@@ -1166,7 +1168,7 @@ export const cardStyles = css`
     animation: menu-in var(--ha-animation-duration-fast, 150ms) ease-out;
   }
   .confirm-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.24);
+    background: rgba(0, 0, 0, 0.18);
   }
   .confirm-dialog-content {
     display: flex;
