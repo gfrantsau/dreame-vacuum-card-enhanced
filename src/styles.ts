@@ -915,6 +915,7 @@ export const cardStyles = css`
     background: var(--switch-checked-track-color, var(--card-accent));
   }
   .toggle.on .toggle-thumb {
+    box-sizing: border-box;
     transform: translateX(16px);
     background: #fff;
     border: 1px solid rgba(0, 0, 0, 0.18);
