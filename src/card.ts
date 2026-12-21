@@ -27,6 +27,7 @@ import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
 import { numberInput, onKey, selectPill } from "./controls";
 import { HAS_POPOVER, Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
+import { historyMapKey } from "./history-cache";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
 import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, wheelToHorizontal } from "./scroll";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
@@ -332,7 +333,7 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   historyMapStatus(url: string): HistoryMapStatus {
-    const parsed = this._historyMapKey(url);
+    const parsed = historyMapKey(url);
     const cached = this._historyMapStatus.get(parsed.key);
 
     if (cached?.status === "valid") return "valid";
@@ -355,17 +356,6 @@ export class DreameCard extends LitElement implements SheetHost {
     };
     image.src = url;
     return "loading";
-  }
-
-  private _historyMapKey(url: string): { key: string; token?: string } {
-    try {
-      const parsed = new URL(url, window.location.origin);
-      const token = parsed.searchParams.get("token") ?? undefined;
-      parsed.searchParams.delete("token");
-      return { key: parsed.toString(), token };
-    } catch {
-      return { key: url };
-    }
   }
 
   /** Entity name without the robot (and room) name. */
