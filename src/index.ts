@@ -7,6 +7,7 @@
 // exists, with a 30 s safety net for pages without either (the dev page).
 
 import { CARD_TYPE, DreameCard, EDITOR_TYPE, VERSION } from "./card";
+import { DreameCardDialog, SHEET_DIALOG_TYPE } from "./sheet-dialog";
 import { DreameCardEditor } from "./editor";
 import { DreameCardMap } from "./map/map-view";
 import {
@@ -37,6 +38,7 @@ function define() {
     [FEATURE_STATION, DreameStationFeature],
     [FEATURE_STATION_EDITOR, DreameStationFeatureEditor],
     [CARD_TYPE, DreameCard],
+    [SHEET_DIALOG_TYPE, DreameCardDialog],
   ];
   for (const [name, element] of elements) if (!registry.get(name)) registry.define(name, element);
 }
