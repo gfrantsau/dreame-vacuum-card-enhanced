@@ -928,7 +928,7 @@ export const cardStyles = css`
     transition: transform 150ms ease-in-out;
   }
   .toggle.on {
-    background: var(--switch-checked-track-color, var(--card-accent));
+    background: var(--card-accent);
   }
   .toggle.on .toggle-thumb {
     box-sizing: border-box;
