@@ -168,7 +168,7 @@ export function listRooms(hass: HomeAssistant, res: Resolved, fallback?: Array<{
   if (!list?.length && fallback) list = fallback;
 
   return (list ?? [])
-    .map((value) => {
+    .map((value): RoomInfo | undefined => {
       if (!value || typeof value !== "object") return undefined;
       const room = value as Record<string, unknown>;
       const id = Number(room.id);
