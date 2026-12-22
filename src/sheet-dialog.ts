@@ -36,13 +36,14 @@ export class DreameCardDialog extends LitElement {
       }
     }
 
-    @media (max-width: 870px), (max-height: 500px) {
-      ha-adaptive-dialog {
-        --ha-dynamic-viewport-height: calc(100dvh + 48px);
-      }
+    .dialog-sheet-header {
+      display: none;
     }
 
     .dialog-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       display: flex;
       flex: none;
       gap: var(--ha-space-1, 4px);
@@ -62,6 +63,20 @@ export class DreameCardDialog extends LitElement {
 
     .dialog-tabs::-webkit-scrollbar {
       display: none;
+    }
+
+    .dialog-tabs--sheet {
+      position: static;
+    }
+
+    @media (max-width: 870px), (max-height: 500px) {
+      .dialog-sheet-header {
+        display: block;
+      }
+
+      .dialog-tabs--dialog {
+        display: none;
+      }
     }
 
     .dialog-tabs .chip {
@@ -289,14 +304,15 @@ export class DreameCardDialog extends LitElement {
     return html`
       <ha-adaptive-dialog
         .open=${true}
+        .headerTitle=${host.t(`sheet.${name}` as StringKey)}
         width="large"
         flexcontent
-        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;--ha-bottom-sheet-surface-background:Canvas;--ha-bottom-sheet-border-radius:0;--ha-bottom-sheet-content-padding:0;"
+        style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;--ha-bottom-sheet-surface-background:Canvas;--ha-bottom-sheet-border-radius:0;--ha-bottom-sheet-content-padding:0;"
         @opened=${this._handleDialogShown}
         @after-show=${this._handleDialogShown}
         @closed=${this._handleClosed}
       >
-        <div slot="header" class="dialog-header">
+        <div slot="header" class="dialog-sheet-header">
           <ha-dialog-header>
             <ha-icon-button
               slot="navigationIcon"
@@ -309,7 +325,7 @@ export class DreameCardDialog extends LitElement {
           ${name === "remote"
             ? nothing
             : html`<div
-                class="dialog-tabs"
+                class="dialog-tabs dialog-tabs--sheet"
                 role="tablist"
                 @touchstart=${this._handleTabTouchStart}
                 @pointerdown=${this._handleTabPointerDown}
@@ -331,6 +347,32 @@ export class DreameCardDialog extends LitElement {
                 )}
               </div>`}
         </div>
+
+        ${name === "remote"
+          ? nothing
+          : html`<div
+              class="dialog-tabs dialog-tabs--dialog"
+              role="tablist"
+              @touchstart=${this._handleTabTouchStart}
+              @pointerdown=${this._handleTabPointerDown}
+              @pointermove=${this._handleTabPointerMove}
+              @pointerup=${this._handleTabPointerUp}
+              @pointercancel=${this._handleTabPointerUp}
+            >
+              ${SHEETS.map(
+                (sheet) => html`<button
+                  class="chip"
+                  role="tab"
+                  aria-selected=${sheet.name === name ? "true" : "false"}
+                  aria-pressed=${sheet.name === name ? "true" : "false"}
+                  @click=${(ev: MouseEvent) => this._handleTabClick(ev, sheet.name)}
+                >
+                  <ha-icon icon=${sheet.icon}></ha-icon>
+                  <span>${host.t(`sheet.${sheet.name}` as StringKey)}</span>
+                </button>`
+              )}
+            </div>`}
+
         <div class="dialog-content">${this._content(host, name)}</div>
       </ha-adaptive-dialog>
     `;
