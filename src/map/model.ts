@@ -536,7 +536,7 @@ export function buildImageMap(attrs: Record<string, unknown>, url: string, width
       const [cx, cy] = mmToContent(model, x, y);
       model.robot = { x: cx, y: cy, angle: 0 };
     }
-  
+    }
   }
   return model;
 }
@@ -579,7 +579,7 @@ export function rectCorners(x: number, y: number, w: number, h: number, angle: n
 export function readFurniture(attrs: Record<string, unknown> | undefined): Furniture[] {
   const list = Array.isArray(attrs?.furnitures) ? attrs.furnitures : [];
   return list
-    .map((value) => {
+    .map((value): Furniture | undefined => {
       const f = asObject(value);
       return f
         ? { x: num(f.x), y: num(f.y), w: num(f.width), h: num(f.height), angle: num(f.angle) || 0, type: f.type ? String(f.type) : undefined }
@@ -608,7 +608,7 @@ export function readObstacles(attrs: Record<string, unknown> | undefined): Obsta
     : [];
 
   return (obstacleMap ? Object.entries(obstacleMap) : [])
-    .map(([id, value]) => {
+    .map(([id, value]): Obstacle | undefined => {
       const o = asObject(value);
       if (!o) return undefined;
       const x = num(o.x);
