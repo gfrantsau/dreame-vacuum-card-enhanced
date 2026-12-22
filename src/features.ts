@@ -153,8 +153,8 @@ abstract class DreameFeature extends LitElement {
   async call(domain: string, service: string, data: Record<string, unknown>) {
     try {
       await this.hass?.callService(domain, service, data);
-    } catch (err: any) {
-      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: t(this.hass, "error.service", { msg: err?.message ?? String(err) }) }, bubbles: true, composed: true }));
+    } catch (err: unknown) {
+      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: t(this.hass, "error.service", { msg: err instanceof Error ? err.message : String(err) }) }, bubbles: true, composed: true }));
     }
   }
 
@@ -497,7 +497,7 @@ export class DreameStationFeature extends DreameFeature {
 export class DreameSettingFeatureEditor extends HTMLElement {
   private _config?: FeatureConfig;
   private _hass?: HomeAssistant;
-  private _form?: HTMLElement & Record<string, any>;
+  private _form?: HaFormElement;
 
   setConfig(config: FeatureConfig) {
     this._config = config;
@@ -517,7 +517,7 @@ export class DreameSettingFeatureEditor extends HTMLElement {
   private render() {
     if (!this._hass || !this._config || !customElements.get("ha-form")) return;
     if (!this._form) {
-      this._form = document.createElement("ha-form") as HTMLElement & Record<string, any>;
+      this._form = document.createElement("ha-form") as HaFormElement;
       this._form.addEventListener("value-changed", (ev: Event) => {
         const config = { ...this._config, ...(ev as CustomEvent).detail.value };
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
@@ -531,6 +531,14 @@ export class DreameSettingFeatureEditor extends HTMLElement {
   }
 }
 
+type HaFormElement = HTMLElement & {
+  hass: HomeAssistant;
+  data: Record<string, unknown>;
+  schema: unknown;
+  computeLabel?: () => string;
+  computeHelper?: () => string;
+};
+
 type Option = { value: string; label: string };
 
 /** Editor of the station feature: which of the robot's station buttons to show. */
@@ -539,7 +547,7 @@ export class DreameStationFeatureEditor extends HTMLElement {
   private _hass?: HomeAssistant;
   private _context?: { entity_id?: string };
   private _stateObj?: HassEntity;
-  private _form?: HTMLElement & Record<string, any>;
+  private _form?: HaFormElement;
   private _options?: Option[];
   private _optionsKey: unknown[] = [];
 
@@ -598,7 +606,7 @@ export class DreameStationFeatureEditor extends HTMLElement {
   private render() {
     if (!this._hass || !this._config || !customElements.get("ha-form")) return;
     if (!this._form) {
-      this._form = document.createElement("ha-form") as HTMLElement & Record<string, any>;
+      this._form = document.createElement("ha-form") as HaFormElement;
       this._form.addEventListener("value-changed", (ev: Event) => this.changed((ev as CustomEvent).detail.value?.actions));
       this.appendChild(this._form);
     }
@@ -628,10 +636,21 @@ export class DreameStationFeatureEditor extends HTMLElement {
 }
 
 /** True for the vacuum entities this card supports; works with both feature API signatures. */
-export function supportsFeature(a: any, b?: any): boolean {
-  const entityId: unknown = typeof a?.entity_id === "string" ? a.entity_id : b?.entity_id;
-  if (typeof entityId !== "string" || !entityId.startsWith("vacuum.")) return false;
-  // Newer Home Assistant passes hass first: check the integration when the registry is there
-  const platform = a?.entities?.[entityId]?.platform;
+export function supportsFeature(a: unknown, b?: unknown): boolean {
+  const entityIdOf = (value: unknown): string | undefined => {
+    if (!value || typeof value !== "object") return undefined;
+    const entityId = (value as Record<string, unknown>).entity_id;
+    return typeof entityId === "string" ? entityId : undefined;
+  };
+
+  const entityId = entityIdOf(a) ?? entityIdOf(b);
+  if (!entityId || !entityId.startsWith("vacuum.")) return false;
+
+  const entities = a && typeof a === "object" ? (a as Record<string, unknown>).entities : undefined;
+  if (!entities || typeof entities !== "object") return true;
+
+  const entry = (entities as Record<string, unknown>)[entityId];
+  if (!entry || typeof entry !== "object") return true;
+  const platform = (entry as Record<string, unknown>).platform;
   return platform === undefined || platform === DOMAIN;
 }

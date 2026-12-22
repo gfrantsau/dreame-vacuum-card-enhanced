@@ -30,6 +30,7 @@ import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
 import { HistoryMapCache, historyMapKey } from "./history-cache";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
 import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, wheelToHorizontal } from "./scroll";
+import { OptimisticState } from "./optimistic-state";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
 import { QUICK, SHEETS, type HistoryMapStatus, type SheetHost, type SheetName } from "./sheets";
 import { ALL_MODES, type CardConfig, type HassEntity, type HomeAssistant, type Mode, type Point, type Section, type Zone } from "./types";
@@ -60,12 +61,10 @@ const NO_ERROR = new Set(["no_error", "none", "0", ""]);
 const IDLE = new Set(["idle", "completed", "complete", "off", "standby", "no_task", "not_performed", "drying_complete"]);
 const TANK_OK = new Set(["installed", "enabled", "normal", "ok", "sufficient", "available", "idle"]);
 const TANK_KEYS = ["sensor.clean_water_tank_status", "sensor.dirty_water_tank_status", "sensor.dust_bag_status", "sensor.detergent_status"];
-const PENDING_MS = 5000;
 /** One empty list for hidden layers, so the map sees the same value every render. */
 const NONE: never[] = [];
 /** Height of the band at the bottom of the map kept free for the room strip or the hint, in px. */
 const MAP_BOTTOM_BAND = 48;
-const DEBOUNCE_MS = 700;
 
 /** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
 function batteryIcon(level: number, charging: boolean): string {
@@ -120,8 +119,10 @@ export class DreameCard extends LitElement implements SheetHost {
   private _repeats = 1;
   private _sheet?: SheetName;
   private _sheetDialog?: HTMLElement & { requestUpdate(): void };
-  private _pending = new Map<string, { value: string; until: number }>();
-  private _drafts = new Map<string, { value: number; timer: number }>();
+  private readonly _optimisticState = new OptimisticState(
+    (id) => this.st(id)?.state,
+    () => this._requestUpdate(),
+  );
   private _loader = new MapLoader(() => this._requestUpdate());
   private _image?: { url: string; width: number; height: number };
   private _imageLoading?: string;
@@ -133,7 +134,6 @@ export class DreameCard extends LitElement implements SheetHost {
     400,
     (error) => this._handleRemoteError(error),
   );
-  private _pendingExpiryTimer?: ReturnType<typeof setTimeout>;
   /** Photo and details of the obstacle tapped on the map. */
   private _obstaclePop = new Popover(this, "obstacle-pop", 240);
   private _extrasCache?: { key?: HassEntity; furniture: Furniture[]; carpets: number[][]; obstacles: Obstacle[] };
@@ -184,7 +184,7 @@ export class DreameCard extends LitElement implements SheetHost {
     if (!this._config) return;
     if (!old || old.entities !== hass.entities || old.devices !== hass.devices) this.res = resolve(hass, this._config);
     this._followFloor();
-    this._dropSettledPending();
+    this._optimisticState.settle();
     this._syncMap();
     if (!old || this._changed(old, hass)) this._requestUpdate();
   }
@@ -209,13 +209,8 @@ export class DreameCard extends LitElement implements SheetHost {
     this._point = undefined;
     this._floor = undefined;
     this._repeats = 1;
-    this._pending.clear();
+    this._optimisticState.clear();
     this._historyMapStatus.clear();
-    this._drafts.clear();
-    if (this._pendingExpiryTimer !== undefined) {
-      clearTimeout(this._pendingExpiryTimer);
-      this._pendingExpiryTimer = undefined;
-    }
     this._image = undefined;
     this._imageLoading = undefined;
     this._imageModel = undefined;
@@ -277,14 +272,8 @@ export class DreameCard extends LitElement implements SheetHost {
     this._remoteHalt(true);
     this._loader.dispose();
     this._imageLoading = undefined;
-    for (const d of this._drafts.values()) window.clearTimeout(d.timer);
-    this._drafts.clear();
-    this._pending.clear();
+    this._optimisticState.dispose();
     this._historyMapStatus.clear();
-    if (this._pendingExpiryTimer !== undefined) {
-      clearTimeout(this._pendingExpiryTimer);
-      this._pendingExpiryTimer = undefined;
-    }
   }
 
   /** Masonry height in rows of about 50 px. */
@@ -331,11 +320,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** Value to show: a debounced number, a value just sent, or the state. */
   value(id: string): string | undefined {
-    const draft = this._drafts.get(id);
-    if (draft) return String(draft.value);
-    const p = this._pending.get(id);
-    if (p && p.until > Date.now()) return p.value;
-    return this.st(id)?.state;
+    return this._optimisticState.get(id, this.st(id)?.state);
   }
 
   historyMapStatus(url: string): HistoryMapStatus {
@@ -400,15 +385,10 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** Shows the new number at once and sends one call when the taps stop. */
   stepNumber(id: string, value: number) {
-    const old = this._drafts.get(id);
-    if (old) window.clearTimeout(old.timer);
-    const timer = window.setTimeout(() => {
-      this._drafts.delete(id);
+    this._optimisticState.debounce(id, value, () => {
       this._optimistic(id, String(value));
       this._call("number", "set_value", { entity_id: id, value });
-    }, DEBOUNCE_MS);
-    this._drafts.set(id, { value, timer });
-    this._requestUpdate();
+    });
   }
 
   /** button.press */
@@ -575,37 +555,14 @@ export class DreameCard extends LitElement implements SheetHost {
   private async _call(domain: string, service: string, data: Record<string, unknown>) {
     try {
       await this._hass?.callService(domain, service, data);
-    } catch (err: any) {
-      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this.t("error.service", { msg: err?.message ?? String(err) }) }, bubbles: true, composed: true }));
+    } catch (err: unknown) {
+      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this.t("error.service", { msg: err instanceof Error ? err.message : String(err) }) }, bubbles: true, composed: true }));
     }
   }
 
   /** Remembers a value sent to the robot until its state follows or 5 s pass. */
   private _optimistic(id: string, value: string) {
-    this._pending.set(id, { value, until: Date.now() + PENDING_MS });
-    this._schedulePendingExpiry();
-    this._requestUpdate();
-  }
-
-  private _schedulePendingExpiry() {
-    if (this._pendingExpiryTimer !== undefined) clearTimeout(this._pendingExpiryTimer);
-    if (!this._pending.size) {
-      this._pendingExpiryTimer = undefined;
-      return;
-    }
-    const next = Math.min(...[...this._pending.values()].map((p) => p.until));
-    this._pendingExpiryTimer = setTimeout(() => {
-      this._pendingExpiryTimer = undefined;
-      this._dropSettledPending();
-      this._requestUpdate();
-    }, Math.max(0, next - Date.now() + 1));
-  }
-
-  /** Drops pending values the state has reached, or that timed out. */
-  private _dropSettledPending() {
-    const now = Date.now();
-    for (const [id, p] of this._pending) if (p.until <= now || this.st(id)?.state === p.value) this._pending.delete(id);
-    this._schedulePendingExpiry();
+    this._optimisticState.set(id, value);
   }
 
   // ---------------------------------------------------------------- modes and selection

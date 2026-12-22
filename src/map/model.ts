@@ -133,9 +133,25 @@ export function zoneAt(zones: Zone[], p: Point): number {
 // ------------------------------------------------------------ calibration
 
 /** Solves the mm -> pixel affine transform from three calibration points. */
-export function affineFromCalibration(points: Array<{ vacuum: { x: number; y: number }; map: { x: number; y: number } }>): number[] | undefined {
+export function affineFromCalibration(points: unknown): number[] | undefined {
   if (!Array.isArray(points) || points.length < 3) return undefined;
-  const [p0, p1, p2] = points;
+
+  const normalized = points.slice(0, 3).map((value) => {
+    const point = asObject(value);
+    const vacuum = asObject(point?.vacuum);
+    const map = asObject(point?.map);
+    const vx = finiteNumber(vacuum?.x);
+    const vy = finiteNumber(vacuum?.y);
+    const mx = finiteNumber(map?.x);
+    const my = finiteNumber(map?.y);
+    return vx === undefined || vy === undefined || mx === undefined || my === undefined
+      ? undefined
+      : { vacuum: { x: vx, y: vy }, map: { x: mx, y: my } };
+  });
+
+  if (normalized.some((point) => !point)) return undefined;
+  const [p0, p1, p2] = normalized as Array<{ vacuum: { x: number; y: number }; map: { x: number; y: number } }>;
+
   const m = [
     [p0.vacuum.x, p0.vacuum.y, 1],
     [p1.vacuum.x, p1.vacuum.y, 1],
@@ -207,6 +223,54 @@ interface ValetudoEntity {
 
 type Run = [number, number, number];
 
+type JsonObject = Record<string, unknown>;
+
+function asObject(value: unknown): JsonObject | undefined {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : undefined;
+}
+
+function isNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "number");
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+const normalizeLayer = (value: unknown): ValetudoLayer | undefined => {
+  const object = asObject(value);
+  if (!object || typeof object.type !== "string") return undefined;
+
+  const meta = asObject(object.metaData);
+  return {
+    type: object.type,
+    compressedPixels: isNumberArray(object.compressedPixels) ? object.compressedPixels : undefined,
+    pixels: isNumberArray(object.pixels) ? object.pixels : undefined,
+    metaData: meta
+      ? {
+          segmentId: typeof meta.segmentId === "number" || typeof meta.segmentId === "string" ? meta.segmentId : undefined,
+          name: typeof meta.name === "string" ? meta.name : meta.name === null ? null : undefined,
+        }
+      : undefined,
+  };
+};
+
+const normalizeEntity = (value: unknown): ValetudoEntity | undefined => {
+  const object = asObject(value);
+  if (!object || typeof object.type !== "string" || !isNumberArray(object.points)) return undefined;
+
+  const meta = asObject(object.metaData);
+  return {
+    type: object.type,
+    points: object.points,
+    metaData: meta
+      ? { angle: finiteNumber(meta.angle) }
+      : undefined,
+  };
+};
+
+
 /** Horizontal pixel runs [x, y, length] of a layer, from compressedPixels or plain pixels. */
 function layerRuns(layer: ValetudoLayer): Run[] {
   const runs: Run[] = [];
@@ -251,9 +315,12 @@ function runsPath(runs: Run[]): string {
 }
 
 /** Valetudo JSON -> vector map model: layer paths, rooms with label points, robot, charger, restrictions, bounds. */
-export function buildVectorMap(json: any): VectorMap {
-  if (!json || !Array.isArray(json.layers)) throw new Error("Invalid map data");
-  const ps = Number(json.pixelSize) || 5;
+export function buildVectorMap(json: unknown): VectorMap {
+  const root = asObject(json);
+  const rawLayers = root?.layers;
+  if (!root || !Array.isArray(rawLayers)) throw new Error("Invalid map data");
+
+  const ps = Number(root.pixelSize) || 5;
   const box: Box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const grow = (x: number, y: number) => {
     box.minX = Math.min(box.minX, x);
@@ -264,21 +331,28 @@ export function buildVectorMap(json: any): VectorMap {
   let floor = "";
   let walls = "";
   const segments: Segment[] = [];
-  for (const layer of json.layers as ValetudoLayer[]) {
+
+  for (const rawLayer of rawLayers) {
+    const layer = normalizeLayer(rawLayer);
+    if (!layer) continue;
     const runs = layerRuns(layer);
     if (!runs.length) continue;
+
     for (const [x, y, n] of runs) {
       grow(x * ps, y * ps);
       grow((x + n) * ps, (y + 1) * ps);
     }
+
     if (layer.type === "floor") floor += runsPath(runs);
     else if (layer.type === "wall") walls += runsPath(runs);
     else if (layer.type === "segment") {
       const id = Number(layer.metaData?.segmentId);
       if (!Number.isFinite(id)) continue;
+
       const rows = new Map<number, Array<[number, number]>>();
       let sx = 0, sy = 0, count = 0;
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+
       for (const [x, y, n] of runs) {
         let row = rows.get(y);
         if (!row) rows.set(y, (row = []));
@@ -286,11 +360,13 @@ export function buildVectorMap(json: any): VectorMap {
         sx += (x + n / 2) * n;
         sy += (y + 0.5) * n;
         count += n;
-        x0 = Math.min(x0, x); y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x + n); y1 = Math.max(y1, y + 1);
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x + n);
+        y1 = Math.max(y1, y + 1);
       }
+
       let mid: Vec = [(sx / count) * ps, (sy / count) * ps];
-      // A concave room can have its centroid outside: fall back to the middle of the widest run of the middle row
       if (!segmentContains(rows, mid[0] / ps, mid[1] / ps)) {
         const midRow = Math.round((y0 + y1) / 2);
         const row = closestRow(rows, midRow);
@@ -299,6 +375,7 @@ export function buildVectorMap(json: any): VectorMap {
           mid = [(x + n / 2) * ps, (row.y + 0.5) * ps];
         }
       }
+
       segments.push({
         id,
         name: layer.metaData?.name ?? undefined,
@@ -309,25 +386,34 @@ export function buildVectorMap(json: any): VectorMap {
       });
     }
   }
-  const pose = (e?: ValetudoEntity): Pose | undefined =>
-    e && e.points?.length >= 2 ? { x: e.points[0], y: e.points[1], angle: Number(e.metaData?.angle) || 0 } : undefined;
-  const entities: ValetudoEntity[] = Array.isArray(json.entities) ? json.entities : [];
-  const robot = pose(entities.find((e) => e.type === "robot_position"));
-  const charger = pose(entities.find((e) => e.type === "charger_location"));
+
+  const metadata = asObject(root.metaData);
+  const entities = Array.isArray(root.entities)
+    ? root.entities.map(normalizeEntity).filter((entity): entity is ValetudoEntity => !!entity)
+    : [];
+  const pose = (entity?: ValetudoEntity): Pose | undefined =>
+    entity && entity.points.length >= 2
+      ? { x: entity.points[0], y: entity.points[1], angle: Number(entity.metaData?.angle) || 0 }
+      : undefined;
+
+  const robot = pose(entities.find((entity) => entity.type === "robot_position"));
+  const charger = pose(entities.find((entity) => entity.type === "charger_location"));
   if (robot) grow(robot.x, robot.y);
   if (charger) grow(charger.x, charger.y);
-  const ofType = (t: string, minLen = 0) =>
+
+  const ofType = (type: string, minLen = 0) =>
     entities
-      .filter((e) => e.type === t && Array.isArray(e.points) && e.points.length >= minLen)
-      .map((e) => e.points);
-  const paths = ofType("path").map(cleanPolyline).filter((p) => p.length >= 4);
+      .filter((entity) => entity.type === type && entity.points.length >= minLen)
+      .map((entity) => entity.points);
+
+  const paths = ofType("path").map(cleanPolyline).filter((path) => path.length >= 4);
   if (!Number.isFinite(box.minX)) Object.assign(box, { minX: 0, minY: 0, maxX: 100, maxY: 100 });
   segments.sort((a, b) => a.id - b.id);
+
   return {
     kind: "vector",
     pixelSize: ps,
-    // The document's rotation is counter-clockwise on screen (its Y axis points down, the robot's up)
-    rotation: normRotation(360 - (Number(json.metaData?.rotation) || 0)),
+    rotation: normRotation(360 - (Number(metadata?.rotation) || 0)),
     floor,
     walls,
     segments,
@@ -407,7 +493,7 @@ export function normRotation(deg: unknown): number {
 // ------------------------------------------------------------ image model
 
 /** Attributes of camera.*_map plus the image size -> image map model, or undefined without calibration points. */
-export function buildImageMap(attrs: Record<string, any>, url: string, width: number, height: number): ImageMap | undefined {
+export function buildImageMap(attrs: Record<string, unknown>, url: string, width: number, height: number): ImageMap | undefined {
   const affine = affineFromCalibration(attrs.calibration_points);
   if (!affine) return undefined;
   const model: ImageMap = {
@@ -420,19 +506,33 @@ export function buildImageMap(attrs: Record<string, any>, url: string, width: nu
     rooms: [],
     bounds: { minX: 0, minY: 0, maxX: width, maxY: height },
   };
-  const rooms = attrs.rooms && typeof attrs.rooms === "object" ? Object.values(attrs.rooms as Record<string, any>) : [];
-  for (const r of rooms) {
-    const id = Number(r.room_id ?? r.id);
-    if (!Number.isFinite(id) || ![r.x0, r.y0, r.x1, r.y1].every(Number.isFinite)) continue;
-    const box: Zone = [Math.min(r.x0, r.x1), Math.min(r.y0, r.y1), Math.max(r.x0, r.x1), Math.max(r.y0, r.y1)];
-    const cx = Number.isFinite(r.x) ? r.x : (box[0] + box[2]) / 2;
-    const cy = Number.isFinite(r.y) ? r.y : (box[1] + box[3]) / 2;
+  const roomsValue = attrs.rooms;
+  const roomMap = asObject(roomsValue);
+  const rooms = Array.isArray(roomsValue) ? roomsValue : roomMap ? Object.values(roomMap) : [];
+
+  for (const rawRoom of rooms) {
+    const room = asObject(rawRoom);
+    if (!room) continue;
+    const id = finiteNumber(room.room_id ?? room.id);
+    const x0 = finiteNumber(room.x0);
+    const y0 = finiteNumber(room.y0);
+    const x1 = finiteNumber(room.x1);
+    const y1 = finiteNumber(room.y1);
+    if (id === undefined || x0 === undefined || y0 === undefined || x1 === undefined || y1 === undefined) continue;
+    const box: Zone = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+    const cx = finiteNumber(room.x) ?? (box[0] + box[2]) / 2;
+    const cy = finiteNumber(room.y) ?? (box[1] + box[3]) / 2;
     model.rooms.push({ id, box, mid: mmToContent(model, cx, cy) });
   }
-  const pos = attrs.vacuum_position;
-  if (pos && Number.isFinite(pos.x)) {
-    const [x, y] = mmToContent(model, pos.x, pos.y);
-    model.robot = { x, y, angle: 0 };
+
+  const pos = asObject(attrs.vacuum_position);
+  if (pos) {
+    const x = finiteNumber(pos.x);
+    const y = finiteNumber(pos.y);
+    if (x !== undefined && y !== undefined) {
+      const [cx, cy] = mmToContent(model, x, y);
+      model.robot = { x: cx, y: cy, angle: 0 };
+    }
   }
   return model;
 }
@@ -472,35 +572,53 @@ export function rectCorners(x: number, y: number, w: number, h: number, angle: n
 }
 
 /** Furniture from the map camera's `furnitures` attribute; malformed entries are skipped. */
-export function readFurniture(attrs: Record<string, any> | undefined): Furniture[] {
-  const list = Array.isArray(attrs?.furnitures) ? attrs!.furnitures : [];
+export function readFurniture(attrs: Record<string, unknown> | undefined): Furniture[] {
+  const list = Array.isArray(attrs?.furnitures) ? attrs.furnitures : [];
   return list
-    .map((f: any) => ({ x: num(f.x), y: num(f.y), w: num(f.width), h: num(f.height), angle: num(f.angle) || 0, type: f.type ? String(f.type) : undefined }))
-    .filter((f: Furniture) => [f.x, f.y, f.w, f.h].every(Number.isFinite) && f.w > 0 && f.h > 0);
+    .map((value): Furniture | undefined => {
+      const f = asObject(value);
+      return f
+        ? { x: num(f.x), y: num(f.y), w: num(f.width), h: num(f.height), angle: num(f.angle) || 0, type: f.type ? String(f.type) : undefined }
+        : undefined;
+    })
+    .filter((f): f is Furniture => !!f && [f.x, f.y, f.w, f.h].every(Number.isFinite) && f.w > 0 && f.h > 0);
 }
 
 /** Carpets from the map camera's `carpets` attribute, as polygons [x0, y0, ..., x3, y3] in mm. */
-export function readCarpets(attrs: Record<string, any> | undefined): number[][] {
-  const list = Array.isArray(attrs?.carpets) ? attrs!.carpets : [];
+export function readCarpets(attrs: Record<string, unknown> | undefined): number[][] {
+  const list = Array.isArray(attrs?.carpets) ? attrs.carpets : [];
   return list
-    .map((c: any) => [c.x0, c.y0, c.x1, c.y1, c.x2, c.y2, c.x3, c.y3].map(num))
-    .filter((p: number[]) => p.every(Number.isFinite));
+    .map((value) => {
+      const c = asObject(value);
+      return c ? [c.x0, c.y0, c.x1, c.y1, c.x2, c.y2, c.x3, c.y3].map(num) : [];
+    })
+    .filter((p) => p.length === 8 && p.every(Number.isFinite));
 }
 
 /** Obstacles from the map camera's `obstacles`, each with its photo from `obstacle_picture` ("<id>: ..." -> URL). */
-export function readObstacles(attrs: Record<string, any> | undefined): Obstacle[] {
-  const items = attrs?.obstacles && typeof attrs.obstacles === "object" ? Object.entries(attrs.obstacles as Record<string, any>) : [];
-  const pictures = Object.entries((attrs?.obstacle_picture ?? {}) as Record<string, string>);
-  return items
-    .map(([id, o]) => ({
-      id,
-      x: num(o.x),
-      y: num(o.y),
-      type: o.type ? String(o.type) : undefined,
-      room: o.room ? String(o.room) : undefined,
-      possibility: Number.isFinite(num(o.possibility)) ? num(o.possibility) : undefined,
-      ignored: /ignored/i.test(String(o.ignore_status ?? "")) && !/not ignored/i.test(String(o.ignore_status ?? "")),
-      picture: pictures.find(([label]) => label.split(":")[0].trim() === id)?.[1],
-    }))
-    .filter((o) => Number.isFinite(o.x) && Number.isFinite(o.y));
+export function readObstacles(attrs: Record<string, unknown> | undefined): Obstacle[] {
+  const obstacleMap = asObject(attrs?.obstacles);
+  const pictureMap = asObject(attrs?.obstacle_picture);
+  const pictures = pictureMap
+    ? Object.entries(pictureMap).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    : [];
+
+  return (obstacleMap ? Object.entries(obstacleMap) : [])
+    .map(([id, value]): Obstacle | undefined => {
+      const o = asObject(value);
+      if (!o) return undefined;
+      const x = num(o.x);
+      const y = num(o.y);
+      return {
+        id,
+        x,
+        y,
+        type: o.type ? String(o.type) : undefined,
+        room: o.room ? String(o.room) : undefined,
+        possibility: Number.isFinite(num(o.possibility)) ? num(o.possibility) : undefined,
+        ignored: /ignored/i.test(String(o.ignore_status ?? "")) && !/not ignored/i.test(String(o.ignore_status ?? "")),
+        picture: pictures.find(([label]) => label.split(":")[0].trim() === id)?.[1],
+      };
+    })
+    .filter((o): o is Obstacle => !!o && Number.isFinite(o.x) && Number.isFinite(o.y));
 }
