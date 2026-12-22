@@ -148,7 +148,7 @@ export class DreameCardDialog extends LitElement {
     active?.scrollIntoView({
       behavior: "auto",
       block: "nearest",
-      inline: "center",
+      inline: "nearest",
     });
   }
 
