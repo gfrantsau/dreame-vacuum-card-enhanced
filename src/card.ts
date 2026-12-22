@@ -146,10 +146,19 @@ export class DreameCard extends LitElement implements SheetHost {
 
   public registerSheetDialog(dialog: HTMLElement & { requestUpdate(): void }) {
     this._sheetDialog = dialog;
+    this._syncDialogAccent();
   }
 
   public unregisterSheetDialog(dialog: HTMLElement) {
     if (this._sheetDialog === dialog) this._sheetDialog = undefined;
+  }
+
+  /** Keeps the root-level dialog in sync with the card's explicit accent color. */
+  private _syncDialogAccent() {
+    const dialog = this._sheetDialog;
+    if (!dialog) return;
+    if (this._config?.color) dialog.style.setProperty("--card-accent", colorVar(this._config.color));
+    else dialog.style.removeProperty("--card-accent");
   }
 
   // ---------------------------------------------------------------- config and hass
@@ -169,6 +178,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
     if (config.color) this.style.setProperty("--card-accent", colorVar(config.color));
     else this.style.removeProperty("--card-accent");
+    this._syncDialogAccent();
 
     if (this._hass) {
       this.res = resolve(this._hass, this._config);
