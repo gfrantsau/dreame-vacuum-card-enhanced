@@ -103,8 +103,8 @@ export class OptimisticState {
     const next = Math.min(...[...this.pending.values()].map(({ until }) => until));
     this.expiryTimer = setTimeout(() => {
       this.expiryTimer = undefined;
-      if (this.settle()) this.onChange();
-      this.scheduleExpiry();
+      this.settle();
+      this.onChange();
     }, Math.max(0, next - Date.now() + 1));
   }
 }
