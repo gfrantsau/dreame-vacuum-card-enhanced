@@ -507,11 +507,8 @@ export function buildImageMap(attrs: Record<string, unknown>, url: string, width
     bounds: { minX: 0, minY: 0, maxX: width, maxY: height },
   };
   const roomsValue = attrs.rooms;
-  const rooms = Array.isArray(roomsValue)
-    ? roomsValue
-    : asObject(roomsValue)
-      ? Object.values(roomsValue)
-      : [];
+  const roomMap = asObject(roomsValue);
+  const rooms = Array.isArray(roomsValue) ? roomsValue : roomMap ? Object.values(roomMap) : [];
 
   for (const rawRoom of rooms) {
     const room = asObject(rawRoom);
