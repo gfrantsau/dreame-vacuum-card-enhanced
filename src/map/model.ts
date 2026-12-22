@@ -238,20 +238,7 @@ function finiteNumber(value: unknown): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
-interface NormalizedLayer {
-  type: string;
-  compressedPixels?: number[];
-  pixels?: number[];
-  metaData?: { segmentId?: number | string; name?: string | null };
-}
-
-interface NormalizedEntity {
-  type: string;
-  points: number[];
-  metaData?: { angle?: number };
-}
-
-const normalizeLayer = (value: unknown): NormalizedLayer | undefined => {
+const normalizeLayer = (value: unknown): ValetudoLayer | undefined => {
   const object = asObject(value);
   if (!object || typeof object.type !== "string") return undefined;
 
@@ -269,7 +256,7 @@ const normalizeLayer = (value: unknown): NormalizedLayer | undefined => {
   };
 };
 
-const normalizeEntity = (value: unknown): NormalizedEntity | undefined => {
+const normalizeEntity = (value: unknown): ValetudoEntity | undefined => {
   const object = asObject(value);
   if (!object || typeof object.type !== "string" || !isNumberArray(object.points)) return undefined;
 
@@ -402,9 +389,9 @@ export function buildVectorMap(json: unknown): VectorMap {
 
   const metadata = asObject(root.metaData);
   const entities = Array.isArray(root.entities)
-    ? root.entities.map(normalizeEntity).filter((entity): entity is NormalizedEntity => !!entity)
+    ? root.entities.map(normalizeEntity).filter((entity): entity is ValetudoEntity => !!entity)
     : [];
-  const pose = (entity?: NormalizedEntity): Pose | undefined =>
+  const pose = (entity?: ValetudoEntity): Pose | undefined =>
     entity && entity.points.length >= 2
       ? { x: entity.points[0], y: entity.points[1], angle: Number(entity.metaData?.angle) || 0 }
       : undefined;
