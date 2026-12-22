@@ -1,3 +1,4 @@
+import { mdiClose } from "@mdi/js";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import {
   SHEETS,
@@ -61,34 +62,6 @@ export class DreameCardDialog extends LitElement {
 
     .dialog-tabs::-webkit-scrollbar {
       display: none;
-    }
-
-    .dialog-scroll {
-      flex: 1 1 auto;
-      min-width: 0;
-      min-height: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-      touch-action: pan-y;
-      scrollbar-gutter: stable;
-      scrollbar-width: thin;
-      scrollbar-color: var(--scrollbar-thumb-color) transparent;
-    }
-
-    .dialog-scroll::-webkit-scrollbar {
-      width: 0.4rem;
-      height: 0.4rem;
-    }
-
-    .dialog-scroll::-webkit-scrollbar-thumb {
-      border-radius: var(--ha-border-radius-sm, 4px);
-      background: var(--scrollbar-thumb-color, rgba(128, 128, 128, 0.55));
-    }
-
-    .dialog-scroll::-webkit-scrollbar-track {
-      background: transparent;
     }
 
     .dialog-tabs .chip {
@@ -316,7 +289,6 @@ export class DreameCardDialog extends LitElement {
     return html`
       <ha-adaptive-dialog
         .open=${true}
-        .headerTitle=${host.t(`sheet.${name}` as StringKey)}
         width="large"
         flexcontent
         style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;--ha-bottom-sheet-surface-background:Canvas;--ha-bottom-sheet-border-radius:0;--ha-bottom-sheet-content-padding:0;"
@@ -324,34 +296,44 @@ export class DreameCardDialog extends LitElement {
         @after-show=${this._handleDialogShown}
         @closed=${this._handleClosed}
       >
-        ${name === "remote"
-          ? nothing
-          : html`<div
-              class="dialog-tabs"
-              role="tablist"
-              @touchstart=${this._handleTabTouchStart}
-              @pointerdown=${this._handleTabPointerDown}
-              @pointermove=${this._handleTabPointerMove}
-              @pointerup=${this._handleTabPointerUp}
-              @pointercancel=${this._handleTabPointerUp}
-            >
-              ${SHEETS.map(
-                (sheet) => html`<button
-                  class="chip"
-                  role="tab"
-                  aria-selected=${sheet.name === name ? "true" : "false"}
-                  aria-pressed=${sheet.name === name ? "true" : "false"}
-                  @click=${(ev: MouseEvent) => this._handleTabClick(ev, sheet.name)}
-                >
-                  <ha-icon icon=${sheet.icon}></ha-icon>
-                  <span>${host.t(`sheet.${sheet.name}` as StringKey)}</span>
-                </button>`
-              )}
-            </div>`}
-        <div class="dialog-scroll">
-          <div class="dialog-content">${this._content(host, name)}</div>
+        <div slot="header" class="dialog-header">
+          <ha-dialog-header>
+            <ha-icon-button
+              slot="navigationIcon"
+              data-dialog="close"
+              .label=${host.t("sheet.close")}
+              .path=${mdiClose}
+            ></ha-icon-button>
+            <span slot="title">${host.t(`sheet.${name}` as StringKey)}</span>
+          </ha-dialog-header>
+          ${name === "remote"
+            ? nothing
+            : html`<div
+                class="dialog-tabs"
+                role="tablist"
+                @touchstart=${this._handleTabTouchStart}
+                @pointerdown=${this._handleTabPointerDown}
+                @pointermove=${this._handleTabPointerMove}
+                @pointerup=${this._handleTabPointerUp}
+                @pointercancel=${this._handleTabPointerUp}
+              >
+                ${SHEETS.map(
+                  (sheet) => html`<button
+                    class="chip"
+                    role="tab"
+                    aria-selected=${sheet.name === name ? "true" : "false"}
+                    aria-pressed=${sheet.name === name ? "true" : "false"}
+                    @click=${(ev: MouseEvent) => this._handleTabClick(ev, sheet.name)}
+                  >
+                    <ha-icon icon=${sheet.icon}></ha-icon>
+                    <span>${host.t(`sheet.${sheet.name}` as StringKey)}</span>
+                  </button>`
+                )}
+              </div>`}
         </div>
+        <div class="dialog-content">${this._content(host, name)}</div>
       </ha-adaptive-dialog>
     `;
+
   }
 }
