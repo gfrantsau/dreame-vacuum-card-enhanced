@@ -479,7 +479,7 @@ export class DreameCardMap extends LitElement {
     }
     if (!g.moved) {
       if (g.tapCount === 2) {
-        if (ev.pointerType === "touch") {
+        if (ev.pointerType === "touch" && this.mode !== "zone") {
           this._lastTouchDoubleTapAt = performance.now();
           this._zoomAtPoint(g.start);
         }
