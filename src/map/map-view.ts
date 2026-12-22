@@ -103,6 +103,7 @@ export class DreameCardMap extends LitElement {
   private _pointers = new Map<number, Vec>();
   private _gesture?: Gesture;
   private _fitted?: string;
+  private _viewAnimationFrame?: number;
 
   constructor() {
     super();
@@ -131,6 +132,7 @@ export class DreameCardMap extends LitElement {
     this._ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (width === this._size[0] && height === this._size[1]) return;
+      this._cancelViewAnimation();
       const first = !(this._size[0] > 0);
       this._size = [width, height];
       if (this._view && !first) this._view = resizeView(this._view, width, height);
@@ -140,6 +142,7 @@ export class DreameCardMap extends LitElement {
   }
 
   disconnectedCallback() {
+    this._cancelViewAnimation();
     this._ro?.disconnect();
     this._ro = undefined;
     this._pointers.clear();
@@ -175,15 +178,24 @@ export class DreameCardMap extends LitElement {
     }
   }
 
-  /** Shows the whole map. */
+  /** Shows the whole map with a short, eased viewport animation. */
   fit() {
-    this._fit();
+    const target = this._fitView();
+    if (!target) return;
+    this._animateToView(target);
   }
 
-  /** Zooms around the centre; factor > 1 zooms in. */
+  /** Zooms around the centre with a short, eased viewport animation. */
   zoom(factor: number) {
     if (!this._view) return;
-    this._setView(zoomAt(this._view, this._size[0], factor, [this._size[0] / 2, this._size[1] / 2], ...this._limits()));
+    const target = zoomAt(
+      this._view,
+      this._size[0],
+      factor,
+      [this._size[0] / 2, this._size[1] / 2],
+      ...this._limits(),
+    );
+    this._animateToView(target);
   }
 
   /** The whole map fitted above the bottom inset, as a view of the full element. */
@@ -198,10 +210,51 @@ export class DreameCardMap extends LitElement {
 
   /** Resets the view to the whole map and remembers which map shape it fits. */
   private _fit() {
+    this._cancelViewAnimation();
     const view = this._fitView();
     if (!view) return;
     this._view = view;
     this._fitted = this.model ? `${this.model.kind}:${this.rotation}:${Math.round(this.model.bounds.minX / 50)}:${Math.round(this.model.bounds.maxY / 50)}` : "";
+  }
+
+  /** Animates the viewport between two already-valid views. */
+  private _animateToView(target: View, duration = 240) {
+    const start = this._view;
+    if (!start) return;
+    this._cancelViewAnimation();
+
+    const world = this._world;
+    const end = world ? clampView(target, world) : target;
+    const startTime = performance.now();
+
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const t = ease(progress);
+      const next: View = {
+        x: start.x + (end.x - start.x) * t,
+        y: start.y + (end.y - start.y) * t,
+        w: start.w + (end.w - start.w) * t,
+        h: start.h + (end.h - start.h) * t,
+      };
+      this._view = world ? clampView(next, world) : next;
+      if (progress < 1) {
+        this._viewAnimationFrame = requestAnimationFrame(tick);
+      } else {
+        this._viewAnimationFrame = undefined;
+      }
+    };
+
+    this._viewAnimationFrame = requestAnimationFrame(tick);
+  }
+
+  /** Stops a running viewport animation so direct interaction takes over immediately. */
+  private _cancelViewAnimation() {
+    if (this._viewAnimationFrame === undefined) return;
+    cancelAnimationFrame(this._viewAnimationFrame);
+    this._viewAnimationFrame = undefined;
   }
 
   /** Smallest and largest view width allowed (max zoom, whole map). */
@@ -270,6 +323,7 @@ export class DreameCardMap extends LitElement {
   /** First finger: move a zone, draw, or tap; second finger: pinch. */
   private _onDown = (ev: PointerEvent) => {
     if (!this._view || !this.model || ev.button > 0) return;
+    this._cancelViewAnimation();
     if ((ev.target as Element).closest?.(".overlay-control")) return;
     (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
     const p = this._local(ev);
@@ -295,6 +349,7 @@ export class DreameCardMap extends LitElement {
   /** Pointer down on a resize handle: the opposite corner stays still while the handle follows the finger. */
   private _onHandleDown(ev: PointerEvent, index: number) {
     if (ev.button > 0) return;
+    this._cancelViewAnimation();
     ev.stopPropagation();
     ev.preventDefault();
     (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
@@ -404,6 +459,7 @@ export class DreameCardMap extends LitElement {
   /** Plain wheel scrolls the dashboard; trackpad pinch (ctrlKey) or Ctrl/Cmd + wheel zooms the map. */
   private _onWheel = (ev: WheelEvent) => {
     if (!this._view || !(ev.ctrlKey || ev.metaKey)) return;
+    this._cancelViewAnimation();
     ev.preventDefault();
     const factor = Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0025));
     this._setView(zoomAt(this._view, this._size[0], factor, this._local(ev), ...this._limits()));
@@ -412,7 +468,14 @@ export class DreameCardMap extends LitElement {
   /** Double click zooms in, except while drawing zones. */
   private _onDblClick = (ev: MouseEvent) => {
     if (!this._view || this.mode === "zone") return;
-    this._setView(zoomAt(this._view, this._size[0], 2, this._local(ev as PointerEvent), ...this._limits()));
+    const target = zoomAt(
+      this._view,
+      this._size[0],
+      2,
+      this._local(ev as PointerEvent),
+      ...this._limits(),
+    );
+    this._animateToView(target);
   };
 
   /** A tap picks a point (spot, go to) or a room (other modes). */
