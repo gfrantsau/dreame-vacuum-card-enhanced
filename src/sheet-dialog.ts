@@ -1,4 +1,3 @@
-import { mdiClose } from "@mdi/js";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import {
   SHEETS,
@@ -40,12 +39,6 @@ export class DreameCardDialog extends LitElement {
       ha-adaptive-dialog {
         --ha-dynamic-viewport-height: calc(100dvh + 48px);
       }
-    }
-
-    .dialog-header {
-      flex: none;
-      min-width: 0;
-      background: Canvas;
     }
 
     .dialog-tabs {
@@ -323,6 +316,7 @@ export class DreameCardDialog extends LitElement {
     return html`
       <ha-adaptive-dialog
         .open=${true}
+        .headerTitle=${host.t(`sheet.${name}` as StringKey)}
         width="large"
         flexcontent
         style="--ha-dialog-surface-background:Canvas;--ha-dialog-surface-backdrop-filter:none;--ha-dialog-scrim-backdrop-filter:blur(3px);--dialog-content-padding:0;--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;--ha-bottom-sheet-surface-background:Canvas;--ha-bottom-sheet-border-radius:0;--ha-bottom-sheet-content-padding:0;"
@@ -330,36 +324,30 @@ export class DreameCardDialog extends LitElement {
         @after-show=${this._handleDialogShown}
         @closed=${this._handleClosed}
       >
-        <div slot="header" class="dialog-header">
-          <ha-dialog-header>
-            <ha-icon-button slot="navigationIcon" data-dialog="close" .label=${host.t("sheet.close")} .path=${mdiClose}></ha-icon-button>
-            <span slot="title">${host.t(`sheet.${name}` as StringKey)}</span>
-          </ha-dialog-header>
-          ${name === "remote"
-            ? nothing
-            : html`<div
-                class="dialog-tabs"
-                role="tablist"
-                @touchstart=${this._handleTabTouchStart}
-                @pointerdown=${this._handleTabPointerDown}
-                @pointermove=${this._handleTabPointerMove}
-                @pointerup=${this._handleTabPointerUp}
-                @pointercancel=${this._handleTabPointerUp}
-              >
-                ${SHEETS.map(
-                  (sheet) => html`<button
-                    class="chip"
-                    role="tab"
-                    aria-selected=${sheet.name === name ? "true" : "false"}
-                    aria-pressed=${sheet.name === name ? "true" : "false"}
-                    @click=${(ev: MouseEvent) => this._handleTabClick(ev, sheet.name)}
-                  >
-                    <ha-icon icon=${sheet.icon}></ha-icon>
-                    <span>${host.t(`sheet.${sheet.name}` as StringKey)}</span>
-                  </button>`
-                )}
-              </div>`}
-        </div>
+        ${name === "remote"
+          ? nothing
+          : html`<div
+              class="dialog-tabs"
+              role="tablist"
+              @touchstart=${this._handleTabTouchStart}
+              @pointerdown=${this._handleTabPointerDown}
+              @pointermove=${this._handleTabPointerMove}
+              @pointerup=${this._handleTabPointerUp}
+              @pointercancel=${this._handleTabPointerUp}
+            >
+              ${SHEETS.map(
+                (sheet) => html`<button
+                  class="chip"
+                  role="tab"
+                  aria-selected=${sheet.name === name ? "true" : "false"}
+                  aria-pressed=${sheet.name === name ? "true" : "false"}
+                  @click=${(ev: MouseEvent) => this._handleTabClick(ev, sheet.name)}
+                >
+                  <ha-icon icon=${sheet.icon}></ha-icon>
+                  <span>${host.t(`sheet.${sheet.name}` as StringKey)}</span>
+                </button>`
+              )}
+            </div>`}
         <div class="dialog-scroll">
           <div class="dialog-content">${this._content(host, name)}</div>
         </div>
