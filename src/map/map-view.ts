@@ -109,7 +109,7 @@ export class DreameCardMap extends LitElement {
   private _fitted?: string;
   private _viewAnimationFrame?: number;
   private _tapTimer?: ReturnType<typeof setTimeout>;
-  private _pendingTap?: { point: Vec; pointerType: PointerEvent["pointerType"] };
+  private _pendingTap?: Vec;
   private _lastTouchDoubleTapAt = 0;
 
   constructor() {
@@ -346,8 +346,9 @@ export class DreameCardMap extends LitElement {
 
     const pending = this._pendingTap;
     const isDoubleTap = !!pending
-      && Math.hypot(p[0] - pending.point[0], p[1] - pending.point[1]) <= DOUBLE_TAP_SLOP;
+      && Math.hypot(p[0] - pending[0], p[1] - pending[1]) <= DOUBLE_TAP_SLOP;
     if (isDoubleTap) this._cancelPendingTap();
+    else if (pending) this._flushPendingTap();
 
     if (this.mode === "zone" && !isDoubleTap) {
       const grab = this._toMm(p);
@@ -484,19 +485,20 @@ export class DreameCardMap extends LitElement {
         }
         return;
       }
-      this._queueTap(g.start, ev.pointerType);
+      this._queueTap(g.start);
     }
   };
 
-  private _queueTap(point: Vec, pointerType: PointerEvent["pointerType"]) {
+  private _queueTap(point: Vec) {
     this._cancelPendingTap();
-    this._pendingTap = { point, pointerType };
-    this._tapTimer = setTimeout(() => {
-      const pending = this._pendingTap;
-      this._pendingTap = undefined;
-      this._tapTimer = undefined;
-      if (pending) this._tap(pending.point);
-    }, DOUBLE_TAP_WINDOW);
+    this._pendingTap = point;
+    this._tapTimer = setTimeout(() => this._flushPendingTap(), DOUBLE_TAP_WINDOW);
+  }
+
+  private _flushPendingTap() {
+    const pending = this._pendingTap;
+    this._cancelPendingTap();
+    if (pending) this._tap(pending);
   }
 
   private _cancelPendingTap() {
