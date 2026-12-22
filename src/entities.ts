@@ -155,15 +155,32 @@ export interface RoomInfo {
 export function listRooms(hass: HomeAssistant, res: Resolved, fallback?: Array<{ id: number; name: string }>): RoomInfo[] {
   const attrs = (res.vacuum ? hass.states[res.vacuum]?.attributes : undefined) ?? {};
   const byMap = attrs.rooms;
-  let list: any[] | undefined;
-  if (byMap && typeof byMap === "object" && !Array.isArray(byMap)) list = byMap[attrs.selected_map] ?? Object.values(byMap)[0];
-  else if (Array.isArray(byMap)) list = byMap;
+  let list: unknown[] | undefined;
+
+  if (byMap && typeof byMap === "object" && !Array.isArray(byMap)) {
+    const maps = byMap as Record<string, unknown>;
+    const selected = maps[String(attrs.selected_map ?? "")] ?? Object.values(maps)[0];
+    list = Array.isArray(selected) ? selected : undefined;
+  } else if (Array.isArray(byMap)) {
+    list = byMap;
+  }
+
   if (!list?.length && fallback) list = fallback;
+
   return (list ?? [])
-    .filter((r) => Number.isFinite(Number(r.id)))
-    .map((r) => {
-      const id = Number(r.id);
+    .map((value) => {
+      if (!value || typeof value !== "object") return undefined;
+      const room = value as Record<string, unknown>;
+      const id = Number(room.id);
+      if (!Number.isFinite(id)) return undefined;
+
       const vis = res.rooms.get(id)?.get("select.visibility");
-      return { id, name: String(r.name ?? `#${id}`), icon: r.icon, hidden: vis ? hass.states[vis]?.state === "hidden" : false };
-    });
+      return {
+        id,
+        name: String(room.name ?? `#${id}`),
+        icon: typeof room.icon === "string" ? room.icon : undefined,
+        hidden: vis ? hass.states[vis]?.state === "hidden" : false,
+      };
+    })
+    .filter((room): room is RoomInfo => !!room);
 }
