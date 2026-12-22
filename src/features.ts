@@ -646,8 +646,7 @@ export function supportsFeature(a: unknown, b?: unknown): boolean {
   const entityId = entityIdOf(a) ?? entityIdOf(b);
   if (!entityId || !entityId.startsWith("vacuum.")) return false;
 
-  if (!a || typeof a !== "object") return false;
-  const entities = (a as Record<string, unknown>).entities;
+  const entities = a && typeof a === "object" ? (a as Record<string, unknown>).entities : undefined;
   if (!entities || typeof entities !== "object") return true;
 
   const entry = (entities as Record<string, unknown>)[entityId];
