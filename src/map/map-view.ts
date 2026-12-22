@@ -28,6 +28,8 @@ export const roomColor = (id: number) => `var(--${PALETTE[(Math.abs(id) - 1 + PA
 
 const MAX_ZOOM = 8;
 const TAP_SLOP = 6;
+const DOUBLE_TAP_WINDOW = 280;
+const DOUBLE_TAP_SLOP = 24;
 export const MAX_ZONES = 5;
 /** Smallest zone side, in mm. */
 const MIN_ZONE = 200;
@@ -47,6 +49,8 @@ type Gesture = {
   grab?: Point;
   /** Resize: the corner that stays still (mm). */
   fixed?: Point;
+  /** Tap count within the double-tap recognition window. */
+  tapCount?: 1 | 2;
 };
 
 /** Keeps only characters valid in an mdi icon name. */
@@ -104,6 +108,9 @@ export class DreameCardMap extends LitElement {
   private _gesture?: Gesture;
   private _fitted?: string;
   private _viewAnimationFrame?: number;
+  private _tapTimer?: ReturnType<typeof setTimeout>;
+  private _pendingTap?: Vec;
+  private _lastTouchDoubleTapAt = 0;
 
   constructor() {
     super();
@@ -143,6 +150,7 @@ export class DreameCardMap extends LitElement {
 
   disconnectedCallback() {
     this._cancelViewAnimation();
+    this._cancelPendingTap();
     this._ro?.disconnect();
     this._ro = undefined;
     this._pointers.clear();
@@ -320,7 +328,7 @@ export class DreameCardMap extends LitElement {
     return screen.reduce((best, s, i) => (s[0] + s[1] > screen[best][0] + screen[best][1] ? i : best), 0);
   }
 
-  /** First finger: move a zone, draw, or tap; second finger: pinch. */
+  /** First finger: move a zone, draw, tap, or the second half of a double tap; second finger: pinch. */
   private _onDown = (ev: PointerEvent) => {
     if (!this._view || !this.model || ev.button > 0) return;
     this._cancelViewAnimation();
@@ -329,12 +337,20 @@ export class DreameCardMap extends LitElement {
     const p = this._local(ev);
     this._pointers.set(ev.pointerId, p);
     if (this._pointers.size === 2) {
+      this._cancelPendingTap();
       const [a, b] = [...this._pointers.values()];
       this._draft = undefined;
       this._gesture = { kind: "pinch", start: p, last: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dist: Math.hypot(a[0] - b[0], a[1] - b[1]), moved: true };
       return;
     }
-    if (this.mode === "zone") {
+
+    const pending = this._pendingTap;
+    const isDoubleTap = !!pending
+      && Math.hypot(p[0] - pending[0], p[1] - pending[1]) <= DOUBLE_TAP_SLOP;
+    if (isDoubleTap) this._cancelPendingTap();
+    else if (pending) this._flushPendingTap();
+
+    if (this.mode === "zone" && !isDoubleTap) {
       const grab = this._toMm(p);
       const index = zoneAt(this.zones, grab);
       if (index >= 0) {
@@ -342,8 +358,15 @@ export class DreameCardMap extends LitElement {
         return;
       }
     }
-    const draw = this.mode === "zone" && this.zones.length < MAX_ZONES;
-    this._gesture = { kind: draw ? "draw" : "tap", start: p, last: p, moved: false };
+
+    const draw = this.mode === "zone" && this.zones.length < MAX_ZONES && !isDoubleTap;
+    this._gesture = {
+      kind: draw ? "draw" : "tap",
+      start: p,
+      last: p,
+      moved: false,
+      tapCount: isDoubleTap ? 2 : 1,
+    };
   };
 
   /** Pointer down on a resize handle: the opposite corner stays still while the handle follows the finger. */
@@ -399,6 +422,7 @@ export class DreameCardMap extends LitElement {
       return;
     }
     if (!g.moved && Math.hypot(p[0] - g.start[0], p[1] - g.start[1]) < TAP_SLOP) return;
+    if (g.tapCount === 2) g.tapCount = 1;
     g.moved = true;
     if (g.kind === "move" && g.origin && g.grab && g.index !== undefined) {
       const at = this._toMm(p);
@@ -453,8 +477,50 @@ export class DreameCardMap extends LitElement {
       }
       return;
     }
-    if (!g.moved) this._tap(g.start);
+    if (!g.moved) {
+      if (g.tapCount === 2) {
+        if (ev.pointerType === "touch" && this.mode !== "zone") {
+          this._lastTouchDoubleTapAt = performance.now();
+          this._zoomAtPoint(g.start);
+        }
+        return;
+      }
+      this._queueTap(g.start);
+    }
   };
+
+  private _queueTap(point: Vec) {
+    this._cancelPendingTap();
+    this._pendingTap = point;
+    this._tapTimer = setTimeout(() => this._flushPendingTap(), DOUBLE_TAP_WINDOW);
+  }
+
+  private _flushPendingTap() {
+    const pending = this._pendingTap;
+    this._cancelPendingTap();
+    if (pending) this._tap(pending);
+  }
+
+  private _cancelPendingTap() {
+    if (this._tapTimer !== undefined) {
+      clearTimeout(this._tapTimer);
+      this._tapTimer = undefined;
+    }
+    this._pendingTap = undefined;
+  }
+
+  /** Zooms in around a screen point with the same animated viewport used by double-click. */
+  private _zoomAtPoint(point: Vec) {
+    if (!this._view) return;
+    const target = zoomAt(
+      this._view,
+      this._size[0],
+      2,
+      point,
+      ...this._limits(),
+    );
+    this._animateToView(target);
+  }
 
   /** Plain wheel scrolls the dashboard; trackpad pinch (ctrlKey) or Ctrl/Cmd + wheel zooms the map. */
   private _onWheel = (ev: WheelEvent) => {
@@ -468,14 +534,8 @@ export class DreameCardMap extends LitElement {
   /** Double click zooms in, except while drawing zones. */
   private _onDblClick = (ev: MouseEvent) => {
     if (!this._view || this.mode === "zone") return;
-    const target = zoomAt(
-      this._view,
-      this._size[0],
-      2,
-      this._local(ev as PointerEvent),
-      ...this._limits(),
-    );
-    this._animateToView(target);
+    if (performance.now() - this._lastTouchDoubleTapAt < DOUBLE_TAP_WINDOW) return;
+    this._zoomAtPoint(this._local(ev as PointerEvent));
   };
 
   /** A tap picks a point (spot, go to) or a room (other modes). */
