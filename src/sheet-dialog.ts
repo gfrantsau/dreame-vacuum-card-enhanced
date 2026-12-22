@@ -1,3 +1,4 @@
+import { mdiClose } from "@mdi/js";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import {
   SHEETS,
@@ -41,19 +42,24 @@ export class DreameCardDialog extends LitElement {
       }
     }
 
+    .dialog-header {
+      flex: none;
+      min-width: 0;
+      background: Canvas;
+    }
+
     .dialog-tabs {
-      position: sticky;
-      top: 0;
-      z-index: 1;
       display: flex;
       flex: none;
       gap: var(--ha-space-1, 4px);
       padding: var(--ha-space-1, 4px) var(--ha-space-4, 16px) var(--ha-space-3, 12px);
+      box-sizing: border-box;
+      width: 100%;
       overflow-x: auto;
       overflow-y: hidden;
       scrollbar-width: none;
       scroll-padding-inline: var(--ha-space-4, 16px);
-      overscroll-behavior-x: contain;
+      overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
       background: Canvas;
@@ -62,6 +68,34 @@ export class DreameCardDialog extends LitElement {
 
     .dialog-tabs::-webkit-scrollbar {
       display: none;
+    }
+
+    .dialog-scroll {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb-color) transparent;
+    }
+
+    .dialog-scroll::-webkit-scrollbar {
+      width: 0.4rem;
+      height: 0.4rem;
+    }
+
+    .dialog-scroll::-webkit-scrollbar-thumb {
+      border-radius: var(--ha-border-radius-sm, 4px);
+      background: var(--scrollbar-thumb-color, rgba(128, 128, 128, 0.55));
+    }
+
+    .dialog-scroll::-webkit-scrollbar-track {
+      background: transparent;
     }
 
     .dialog-tabs .chip {
@@ -113,8 +147,6 @@ export class DreameCardDialog extends LitElement {
   private _lastTabName?: SheetName;
   private _tabPointerStart?: { x: number; y: number };
   private _tabDrag = false;
-  private _touchStart?: { x: number; y: number };
-  private _touchScrollers: HTMLElement[] = [];
 
   private _scrollSelectedTab() {
     const active = this.renderRoot.querySelector<HTMLElement>(
@@ -129,58 +161,6 @@ export class DreameCardDialog extends LitElement {
 
   private _handleTabTouchStart = (ev: TouchEvent) => {
     ev.stopPropagation();
-  };
-
-  private _scrollableFromPath(path: EventTarget[]): HTMLElement[] {
-    const scrollers: HTMLElement[] = [];
-    for (const target of path) {
-      if (target === this) break;
-      if (!(target instanceof HTMLElement)) continue;
-
-      const style = getComputedStyle(target);
-      const overflowY = style.overflowY;
-      if (
-        /(auto|scroll|overlay)/.test(overflowY) &&
-        target.scrollHeight > target.clientHeight + 1
-      ) {
-        scrollers.push(target);
-      }
-    }
-    return scrollers;
-  }
-
-  private _handleTouchStart = (ev: TouchEvent) => {
-    const touch = ev.touches[0];
-    if (!touch) return;
-    this._touchStart = { x: touch.clientX, y: touch.clientY };
-    this._touchScrollers = this._scrollableFromPath(ev.composedPath());
-  };
-
-  private _handleTouchMove = (ev: TouchEvent) => {
-    const start = this._touchStart;
-    const touch = ev.touches[0];
-    if (!start || !touch) return;
-
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    if (Math.abs(dy) <= Math.abs(dx) || Math.abs(dy) < 1) return;
-
-    const deltaY = start.y - touch.clientY;
-    const canScrollWithinDialog = this._touchScrollers.some((scroller) => {
-      const max = scroller.scrollHeight - scroller.clientHeight;
-      if (max <= 1) return false;
-      if (deltaY > 0) return scroller.scrollTop < max - 1;
-      return scroller.scrollTop > 1;
-    });
-
-    if (!canScrollWithinDialog) {
-      ev.preventDefault();
-    }
-  };
-
-  private _handleTouchEnd = () => {
-    this._touchStart = undefined;
-    this._touchScrollers = [];
   };
 
   private _handleTabPointerDown = (ev: PointerEvent) => {
@@ -237,20 +217,7 @@ export class DreameCardDialog extends LitElement {
     requestAnimationFrame(() => this._scrollSelectedTab());
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    this.addEventListener("touchstart", this._handleTouchStart, { passive: true });
-    this.addEventListener("touchmove", this._handleTouchMove, { passive: false });
-    this.addEventListener("touchend", this._handleTouchEnd, { passive: true });
-    this.addEventListener("touchcancel", this._handleTouchEnd, { passive: true });
-  }
-
   disconnectedCallback() {
-    this.removeEventListener("touchstart", this._handleTouchStart);
-    this.removeEventListener("touchmove", this._handleTouchMove);
-    this.removeEventListener("touchend", this._handleTouchEnd);
-    this.removeEventListener("touchcancel", this._handleTouchEnd);
-
     if (this._registeredHost) {
       this._registeredHost.unregisterSheetDialog(this);
       this._registeredHost = undefined;
