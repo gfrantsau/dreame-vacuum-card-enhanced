@@ -536,7 +536,6 @@ export function buildImageMap(attrs: Record<string, unknown>, url: string, width
       const [cx, cy] = mmToContent(model, x, y);
       model.robot = { x: cx, y: cy, angle: 0 };
     }
-    }
   }
   return model;
 }
