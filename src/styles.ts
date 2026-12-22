@@ -818,6 +818,9 @@ export const cardStyles = css`
   }
   .dialog-content {
     padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
+    overscroll-behavior-y: contain;
+    overscroll-behavior-x: contain;
+    touch-action: pan-y;
   }
 
   /* ---------------------------------------------------------- sheet content */
