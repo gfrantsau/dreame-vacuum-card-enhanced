@@ -104,6 +104,21 @@ test("empty and single-point path entries are dropped so SVG path data stays val
   assert.equal(pathSvgD([[], [1, 2]]), "");
 });
 
+test("malformed map payloads are ignored safely", () => {
+  const map = buildVectorMap({
+    layers: [
+      null,
+      { type: "segment", compressedPixels: ["10", 0, 4] },
+      { type: "segment", compressedPixels: [10, 0, 4], metaData: { segmentId: "2" } },
+    ],
+    entities: [{ type: "robot_position", points: ["bad", 10] }, null],
+  });
+
+  assert.equal(map.segments.length, 1);
+  assert.equal(map.segments[0].id, 2);
+  assert.equal(affineFromCalibration([{ bad: true }, {}, {}]), undefined);
+});
+
 // ------------------------------------------------------------ real export (local only)
 
 const dir = "fixtures";
