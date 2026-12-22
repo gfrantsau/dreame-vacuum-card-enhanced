@@ -547,7 +547,7 @@ export class DreameStationFeatureEditor extends HTMLElement {
   private _hass?: HomeAssistant;
   private _context?: { entity_id?: string };
   private _stateObj?: HassEntity;
-  private _form?: HTMLElement & Record<string, any>;
+  private _form?: HaFormElement;
   private _options?: Option[];
   private _optionsKey: unknown[] = [];
 
@@ -606,7 +606,7 @@ export class DreameStationFeatureEditor extends HTMLElement {
   private render() {
     if (!this._hass || !this._config || !customElements.get("ha-form")) return;
     if (!this._form) {
-      this._form = document.createElement("ha-form") as HTMLElement & Record<string, any>;
+      this._form = document.createElement("ha-form") as HaFormElement;
       this._form.addEventListener("value-changed", (ev: Event) => this.changed((ev as CustomEvent).detail.value?.actions));
       this.appendChild(this._form);
     }
