@@ -361,9 +361,8 @@ export function maintenanceSheet(host: SheetHost) {
         ${items.map((c) => {
           const name = nameOf(c.key);
           const tone = toneOf(c.pct);
-          const open = () => host.moreInfo(c.left!.entity_id);
           return html`<div class="mt-tile ${tone}">
-            <div class="mt-tile-head" role="button" tabindex="0" aria-label=${`${name}: ${host.t("common.more_info")}`} @click=${open} @keydown=${onKey(open)}>
+            <div class="mt-tile-head">
               ${ring(c.pct, 48, 4, tone, html`<ha-state-icon .hass=${host.hass} .stateObj=${c.left}></ha-state-icon>`, host.fmt(c.left!))}
               <div class="mt-tile-text">
                 <span class="mt-name">${name}</span>
