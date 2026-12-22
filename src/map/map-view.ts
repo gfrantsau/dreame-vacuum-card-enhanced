@@ -214,7 +214,7 @@ export class DreameCardMap extends LitElement {
     const view = this._fitView();
     if (!view) return;
     this._view = view;
-    this._fitted = this.model ? this.model.kind + ":" + this.rotation + ":" + Math.round(this.model.bounds.minX / 50) + ":" + Math.round(this.model.bounds.maxY / 50) : "";
+    this._fitted = this.model ? `${this.model.kind}:${this.rotation}:${Math.round(this.model.bounds.minX / 50)}:${Math.round(this.model.bounds.maxY / 50)}` : "";
   }
 
   /** Animates the viewport between two already-valid views. */
