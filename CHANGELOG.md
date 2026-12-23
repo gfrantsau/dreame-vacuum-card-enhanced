@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.92] - 2026-12-23
+
+### Fixes
+- **Modal tabs scrolling**: use the same minimum-distance horizontal reveal behavior as the card mode strip, without centering or jumpy `scrollIntoView()` positioning.
+- **Modal tab interaction**: use native horizontal touch/trackpad scrolling plus smooth mouse-wheel and drag scrolling while preserving normal clicks.
+
+[0.1.92]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.92
+
 ## [0.1.91] - 2026-12-23
 
 ### Fixes
