@@ -339,7 +339,9 @@ export class DreameCardMap extends LitElement {
     if (this._pointers.size === 2) {
       this._cancelPendingTap();
       const [a, b] = [...this._pointers.values()];
+      // Pinch replaces any zone move/resize/draw gesture so the visible edit cannot be sent accidentally.
       this._draft = undefined;
+      this._edit = undefined;
       this._gesture = { kind: "pinch", start: p, last: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dist: Math.hypot(a[0] - b[0], a[1] - b[1]), moved: true };
       return;
     }
