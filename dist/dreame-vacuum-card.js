@@ -327,23 +327,81 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
     position: relative;
     z-index: 1;
   }
+  .no-map-room-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .no-map-rooms {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 6px;
+    padding: 2px 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    --fade-start: 0px;
+    --fade-end: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+  }
+  .no-map-rooms > * {
+    position: relative;
+    z-index: 1;
+  }
   /* Mouse drag (see scroll.ts): no text selection, a closed hand while dragging */
-  .map-rooms {
+  .map-rooms,
+  .no-map-rooms {
     user-select: none;
     -webkit-user-select: none;
   }
   .map-rooms[data-dragging],
-  .map-rooms[data-dragging] * {
+  .map-rooms[data-dragging] *,
+  .no-map-rooms[data-dragging],
+  .no-map-rooms[data-dragging] * {
     cursor: grabbing;
   }
-  .map-rooms[data-more-start] {
+  .map-rooms[data-more-start],
+  .no-map-rooms[data-more-start] {
     --fade-start: 32px;
   }
-  .map-rooms[data-more-end] {
+  .map-rooms[data-more-end],
+  .no-map-rooms[data-more-end] {
     --fade-end: 32px;
   }
-  .map-rooms::-webkit-scrollbar {
+  .map-rooms::-webkit-scrollbar,
+  .no-map-rooms::-webkit-scrollbar {
     display: none;
+  }
+  .no-map-room-play {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 14px;
+    background: var(--card-accent);
+    color: #fff;
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    --mdc-icon-size: 24px;
+    transition: filter 160ms ease, transform 160ms ease, opacity 160ms ease;
+  }
+  .no-map-room-play[disabled] {
+    opacity: 0.36;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .no-map-room-play:not([disabled]):hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
   }
   /* Floor: icon, name (cut when long) and chevron; the native select covers it without popovers */
   .chip.floor {
@@ -375,7 +433,8 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
     font-size: 16px;
   }
   .map-tools .chip,
-  .map-rooms .chip {
+  .map-rooms .chip,
+  .no-map-rooms .chip {
     flex: none;
     border: 1px solid rgba(186, 206, 232, 0.28);
     background: rgba(18, 27, 44, 0.96);
@@ -392,7 +451,8 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
       transform 160ms ease;
   }
   .map-rooms .chip[aria-pressed="true"],
-  .map-rooms .chip[aria-current="true"] {
+  .map-rooms .chip[aria-current="true"],
+  .no-map-rooms .chip[aria-pressed="true"] {
     background: color-mix(in srgb, var(--card-accent) 18%, rgba(18, 27, 44, 0.97));
     border-color: color-mix(in srgb, var(--card-accent) 76%, rgba(186, 206, 232, 0.30));
     color: #fff;
@@ -403,7 +463,8 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
     font-weight: var(--ha-font-weight-medium, 500);
   }
   .map-rooms .chip[aria-pressed="true"]::before,
-  .map-rooms .chip[aria-current="true"]::before {
+  .map-rooms .chip[aria-current="true"]::before,
+  .no-map-rooms .chip[aria-pressed="true"]::before {
     display: none;
   }
   .map-rooms .chip.done {
@@ -414,7 +475,8 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
   }
   @media (hover: hover) and (pointer: fine) {
     .map-tools .chip:hover,
-    .map-rooms .chip:hover {
+    .map-rooms .chip:hover,
+    .no-map-rooms .chip:hover {
       background: rgba(27, 38, 58, 0.98);
       border-color: rgba(210, 224, 242, 0.36);
       box-shadow:
@@ -2620,7 +2682,7 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
     .dialog-content {
       padding: 0 var(--ha-space-6, 24px) var(--ha-space-6, 24px);
     }
-  `];function ze(n){let i=n.currentTarget;if(Math.abs(n.deltaY)<=Math.abs(n.deltaX)||i.scrollWidth<=i.clientWidth)return;let e=i.scrollWidth-i.clientWidth,t=Math.max(0,Math.min(e,i.scrollLeft+n.deltaY));t!==i.scrollLeft&&(n.preventDefault(),i.scrollLeft=t)}function Ee(n){if(!(n instanceof HTMLElement))return;let i=n.scrollWidth-n.clientWidth;n.toggleAttribute("data-more-start",n.scrollLeft>1),n.toggleAttribute("data-more-end",n.scrollLeft<i-1)}var Ae=n=>Ee(n.currentTarget),it=new WeakMap;function Me(n){if(n.pointerType!=="mouse"||n.button!==0)return;let i=n.currentTarget;i.scrollWidth<=i.clientWidth||it.set(i,{pointerId:n.pointerId,startX:n.clientX,startLeft:i.scrollLeft,moved:!1})}function Te(n){let i=n.currentTarget,e=it.get(i);if(!e||e.pointerId!==n.pointerId)return;let t=n.clientX-e.startX;if(!e.moved){if(Math.abs(t)<5)return;e.moved=!0,i.setPointerCapture(n.pointerId),i.setAttribute("data-dragging","")}n.preventDefault(),i.scrollLeft=e.startLeft-t}function q(n){let i=n.currentTarget,e=it.get(i);if(!e||e.pointerId!==n.pointerId||(it.delete(i),i.removeAttribute("data-dragging"),!e.moved))return;let t=o=>{o.stopPropagation(),o.preventDefault()};i.addEventListener("click",t,{capture:!0,once:!0}),window.setTimeout(()=>i.removeEventListener("click",t,{capture:!0}),0)}var ot=class{constructor(i,e,t={}){this.readState=i;this.onChange=e;this.pending=new Map;this.drafts=new Map;this.pendingMs=t.pendingMs??5e3,this.debounceMs=t.debounceMs??700}get(i,e){let t=this.drafts.get(i);if(t)return String(t.value);let o=this.pending.get(i);return o&&o.until>Date.now()?o.value:e}set(i,e){this.pending.set(i,{value:e,until:Date.now()+this.pendingMs}),this.scheduleExpiry(),this.onChange()}debounce(i,e,t){let o=this.drafts.get(i);o&&clearTimeout(o.timer);let r=setTimeout(()=>{this.drafts.delete(i),t()},this.debounceMs);this.drafts.set(i,{value:e,timer:r}),this.onChange()}settle(i=Date.now()){let e=!1;for(let[t,o]of this.pending)(o.until<=i||this.readState(t)===o.value)&&(this.pending.delete(t),e=!0);return this.scheduleExpiry(),e}clear(){this.clearDrafts(),this.pending.clear(),this.clearExpiryTimer()}dispose(){this.clear()}clearDrafts(){for(let i of this.drafts.values())clearTimeout(i.timer);this.drafts.clear()}clearExpiryTimer(){this.expiryTimer!==void 0&&clearTimeout(this.expiryTimer),this.expiryTimer=void 0}scheduleExpiry(){if(this.clearExpiryTimer(),!this.pending.size)return;let i=Math.min(...[...this.pending.values()].map(({until:e})=>e));this.expiryTimer=setTimeout(()=>{this.expiryTimer=void 0,this.settle(),this.onChange()},Math.max(0,i-Date.now()+1))}};var P=["all","rooms","zone","spot","goto"];var ro="0.1.91",nt="dreame-card",jt="dreame-card-editor",nn=new Set(["primary","accent","red","pink","purple","deep-purple","indigo","blue","light-blue","cyan","teal","green","light-green","lime","yellow","amber","orange","deep-orange","brown","light-grey","grey","dark-grey","blue-grey","black","white","disabled"]),eo=n=>nn.has(n)?`var(--${n}-color)`:n,rn={all:"mdi:home-outline",rooms:"mdi:floor-plan",zone:"mdi:selection-drag",spot:"mdi:target",goto:"mdi:map-marker-outline"},to=new Set(["no_error","none","0",""]),sn=new Set(["idle","completed","complete","off","standby","no_task","not_performed","drying_complete"]),io=new Set(["installed","enabled","normal","ok","sufficient","available","idle"]),oo=["sensor.clean_water_tank_status","sensor.dirty_water_tank_status","sensor.dust_bag_status","sensor.detergent_status"],Ut=[],no=48;function an(n,i){if(!Number.isFinite(n))return"mdi:battery-unknown";let e=Math.round(n/10)*10;return i?e>=100?"mdi:battery-charging-100":e<=0?"mdi:battery-charging-outline":`mdi:battery-charging-${e}`:e>=100?"mdi:battery":e<=0?"mdi:battery-outline":`mdi:battery-${e}`}var Re=class extends z{constructor(){super(...arguments);this.res={deviceName:"",global:new Map,rooms:new Map,all:[]};this.expanded=new Set;this._mode="all";this._selected=[];this._zones=[];this._repeats=1;this._optimisticState=new ot(e=>this.st(e)?.state,()=>this._requestUpdate());this._loader=new je(()=>this._requestUpdate());this.remoteFast=!1;this._remote=new Ye(e=>this._sendRemoteMove(e),400,e=>this._handleRemoteError(e));this._obstaclePop=new le(this,"obstacle-pop",240);this._historyMapStatus=new Map;this._historyMapCache=new Xe;this._onVisibility=()=>{document.visibilityState==="visible"&&this._syncMap()}}static getConfigElement(){return document.createElement(jt)}static getStubConfig(e){let t=vi(e);return t?{device_id:t}:{}}_requestUpdate(){this.requestUpdate(),this._sheetDialog?.requestUpdate()}registerSheetDialog(e){this._sheetDialog=e,this._syncDialogAccent()}unregisterSheetDialog(e){this._sheetDialog===e&&(this._sheetDialog=void 0)}_syncDialogAccent(){let e=this._sheetDialog;e&&(this._config?.color?e.style.setProperty("--card-accent",eo(this._config.color)):e.style.removeProperty("--card-accent"))}setConfig(e){if(!e)throw new Error("Invalid configuration");if(e.modes&&(!Array.isArray(e.modes)||e.modes.some(o=>!P.includes(o))))throw new Error(`modes must be a list of: ${P.join(", ")}`);let t=this._config?.device_id!==e.device_id||this._config?.entity!==e.entity;this._config={...e},this._mode=e.default_mode&&P.includes(e.default_mode)?e.default_mode:e.modes?.[0]??"all",t&&this._resetRobotState(),e.color?this.style.setProperty("--card-accent",eo(e.color)):this.style.removeProperty("--card-accent"),this._syncDialogAccent(),this._hass&&(this.res=ie(this._hass,this._config),this._syncMap()),this._requestUpdate()}set hass(e){let t=this._hass;this._hass=e,this._config&&((!t||t.entities!==e.entities||t.devices!==e.devices)&&(this.res=ie(e,this._config)),this._followFloor(),this._optimisticState.settle(),this._syncMap(),(!t||this._changed(t,e))&&this._requestUpdate())}_resetRobotState(){this.isConnected&&(this._obstaclePop.close(),this._sheetDialog?.remove(),this._sheetDialog=void 0),this._remoteHalt(!1),this._sheet=void 0,this.confirmation=void 0,this.timePicker=void 0,this.expanded.clear(),this._selected=[],this._zones=[],this._point=void 0,this._floor=void 0,this._repeats=1,this._optimisticState.clear(),this._historyMapStatus.clear(),this._loader.reset(),this._image=void 0,this._imageLoading=void 0,this._imageModel=void 0,this._extrasCache=void 0}_followFloor(){let e=Ve(this.vacuum);e!==void 0&&(this._floor!==void 0&&e!==this._floor&&this._clearSelection(),this._floor=e)}_syncMap(){let e=this._hass;if(!e||!this._config||!this.isConnected)return;let t=this.st(this.eid("camera.map_data")),o=_(t)?t.attributes.entity_picture:void 0,r=this.mapCamera?.attributes.frame_id,s=o?`${o}#${r??t?.last_updated??""}`:void 0,a=this.vacuum,c=Number(this.st(this.eid("sensor.cleaned_area"))?.state),m=!!a&&R.has(a.state)&&Number.isFinite(c)&&c>0;this._loader.update(e,o,s,m),this._usesImage()&&this._loadImage()}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this._onVisibility),this._syncMap()}get hass(){return this._hass}_changed(e,t){return Fe(e,t)||e.themes!==t.themes?!0:this.res.all.some(o=>e.states[o]!==t.states[o])||!!this.res.vacuum&&e.states[this.res.vacuum]!==t.states[this.res.vacuum]}disconnectedCallback(){this._stripFadeFrame!==void 0&&(cancelAnimationFrame(this._stripFadeFrame),this._stripFadeFrame=void 0),this._sheetDialog?.remove(),this._sheetDialog=void 0,super.disconnectedCallback(),document.removeEventListener("visibilitychange",this._onVisibility),this._remoteHalt(!0),this._loader.dispose(),this._imageLoading=void 0,this._optimisticState.dispose(),this._historyMapStatus.clear()}getCardSize(){return 9}getGridOptions(){return{columns:12,min_columns:6}}t(e,t){return k(this._hass,e,t)}st(e){return e?this._hass?.states[e]:void 0}eid(e){return this.res.global.get(e)}roomEntity(e,t){return this.res.rooms.get(e)?.get(t)}get vacuum(){return this.st(this.res.vacuum)}get mapCamera(){return this.st(this.eid("camera.map"))}value(e){return this._optimisticState.get(e,this.st(e)?.state)}historyMapStatus(e){let t=Ii(e),o=this._historyMapStatus.get(t.key);if(o?.status==="valid")return"valid";if(o?.status==="loading"&&o.token===t.token)return"loading";if(o?.status==="invalid"&&o.token===t.token)return"invalid";let r=this._historyMapCache.get(t.key);if(r)return this._historyMapStatus.set(t.key,{status:r,token:t.token}),r;this._historyMapStatus.set(t.key,{status:"loading",token:t.token});let s=new Image;return s.onload=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"valid",token:t.token}),this._historyMapCache.set(t.key,"valid"),this._requestUpdate())},s.onerror=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"invalid",token:t.token}),this._historyMapCache.set(t.key,"invalid"),this._requestUpdate())},s.src=e,"loading"}label(e,t){return oe(this.st(e),this.res.deviceName,t)}fmt(e,t){try{return this._hass?.formatEntityState?.(e,t)??t??e.state}catch{return t??e.state}}setOption(e,t){this._optimistic(e,t),this._call("select","select_option",{entity_id:e,option:t})}setSwitch(e,t){this._optimistic(e,t?"on":"off"),this._call("switch",t?"turn_on":"turn_off",{entity_id:e})}stepNumber(e,t){this._optimisticState.debounce(e,t,()=>{this._optimistic(e,String(t)),this._call("number","set_value",{entity_id:e,value:t})})}press(e){this._call("button","press",{entity_id:e})}setTime(e,t){this._optimistic(e,t),this._call("time","set_value",{entity_id:e,time:t})}openTimePicker(e,t){let o=(this.value(e)??this.st(e)?.state??"00:00").slice(0,5),r=/^(\d{1,2}):(\d{2})$/.exec(o),s=Math.min(23,Math.max(0,Number(r?.[1]??0))),a=Math.min(59,Math.max(0,Number(r?.[2]??0)));this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.confirmation=void 0,this.timePicker={id:e,name:t,hour:s,minute:a},this._requestUpdate()}moreInfo(e){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e},bubbles:!0,composed:!0}))}confirm(e){this.renderRoot.querySelector(".confirm-dialog")?.close(),this.confirmation=e,this._requestUpdate()}_resolveConfirmation(e){let t=this.confirmation;this.confirmation=void 0,this._requestUpdate(),e&&t?.action()}_confirmationClosed(){this.confirmation=void 0,this._requestUpdate()}_timePickerSelect(e,t){let o=this.timePicker;o&&(o[e]=t,this._requestUpdate())}_resolveTimePicker(e){let t=this.timePicker;if(this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.timePicker=void 0,e&&t){let r=String(t.hour).padStart(2,"0"),s=String(t.minute).padStart(2,"0");this.setTime(t.id,`${r}:${s}:00`)}else this._requestUpdate()}_timeWheel(e,t,o,r){return l`<select
+  `];function ze(n){let i=n.currentTarget;if(Math.abs(n.deltaY)<=Math.abs(n.deltaX)||i.scrollWidth<=i.clientWidth)return;let e=i.scrollWidth-i.clientWidth,t=Math.max(0,Math.min(e,i.scrollLeft+n.deltaY));t!==i.scrollLeft&&(n.preventDefault(),i.scrollLeft=t)}function Ee(n){if(!(n instanceof HTMLElement))return;let i=n.scrollWidth-n.clientWidth;n.toggleAttribute("data-more-start",n.scrollLeft>1),n.toggleAttribute("data-more-end",n.scrollLeft<i-1)}var Ae=n=>Ee(n.currentTarget),it=new WeakMap;function Me(n){if(n.pointerType!=="mouse"||n.button!==0)return;let i=n.currentTarget;i.scrollWidth<=i.clientWidth||it.set(i,{pointerId:n.pointerId,startX:n.clientX,startLeft:i.scrollLeft,moved:!1})}function Te(n){let i=n.currentTarget,e=it.get(i);if(!e||e.pointerId!==n.pointerId)return;let t=n.clientX-e.startX;if(!e.moved){if(Math.abs(t)<5)return;e.moved=!0,i.setPointerCapture(n.pointerId),i.setAttribute("data-dragging","")}n.preventDefault(),i.scrollLeft=e.startLeft-t}function q(n){let i=n.currentTarget,e=it.get(i);if(!e||e.pointerId!==n.pointerId||(it.delete(i),i.removeAttribute("data-dragging"),!e.moved))return;let t=o=>{o.stopPropagation(),o.preventDefault()};i.addEventListener("click",t,{capture:!0,once:!0}),window.setTimeout(()=>i.removeEventListener("click",t,{capture:!0}),0)}var ot=class{constructor(i,e,t={}){this.readState=i;this.onChange=e;this.pending=new Map;this.drafts=new Map;this.pendingMs=t.pendingMs??5e3,this.debounceMs=t.debounceMs??700}get(i,e){let t=this.drafts.get(i);if(t)return String(t.value);let o=this.pending.get(i);return o&&o.until>Date.now()?o.value:e}set(i,e){this.pending.set(i,{value:e,until:Date.now()+this.pendingMs}),this.scheduleExpiry(),this.onChange()}debounce(i,e,t){let o=this.drafts.get(i);o&&clearTimeout(o.timer);let r=setTimeout(()=>{this.drafts.delete(i),t()},this.debounceMs);this.drafts.set(i,{value:e,timer:r}),this.onChange()}settle(i=Date.now()){let e=!1;for(let[t,o]of this.pending)(o.until<=i||this.readState(t)===o.value)&&(this.pending.delete(t),e=!0);return this.scheduleExpiry(),e}clear(){this.clearDrafts(),this.pending.clear(),this.clearExpiryTimer()}dispose(){this.clear()}clearDrafts(){for(let i of this.drafts.values())clearTimeout(i.timer);this.drafts.clear()}clearExpiryTimer(){this.expiryTimer!==void 0&&clearTimeout(this.expiryTimer),this.expiryTimer=void 0}scheduleExpiry(){if(this.clearExpiryTimer(),!this.pending.size)return;let i=Math.min(...[...this.pending.values()].map(({until:e})=>e));this.expiryTimer=setTimeout(()=>{this.expiryTimer=void 0,this.settle(),this.onChange()},Math.max(0,i-Date.now()+1))}};var P=["all","rooms","zone","spot","goto"];var ro="0.1.92",nt="dreame-card",jt="dreame-card-editor",nn=new Set(["primary","accent","red","pink","purple","deep-purple","indigo","blue","light-blue","cyan","teal","green","light-green","lime","yellow","amber","orange","deep-orange","brown","light-grey","grey","dark-grey","blue-grey","black","white","disabled"]),eo=n=>nn.has(n)?`var(--${n}-color)`:n,rn={all:"mdi:home-outline",rooms:"mdi:floor-plan",zone:"mdi:selection-drag",spot:"mdi:target",goto:"mdi:map-marker-outline"},to=new Set(["no_error","none","0",""]),sn=new Set(["idle","completed","complete","off","standby","no_task","not_performed","drying_complete"]),io=new Set(["installed","enabled","normal","ok","sufficient","available","idle"]),oo=["sensor.clean_water_tank_status","sensor.dirty_water_tank_status","sensor.dust_bag_status","sensor.detergent_status"],Ut=[],no=48;function an(n,i){if(!Number.isFinite(n))return"mdi:battery-unknown";let e=Math.round(n/10)*10;return i?e>=100?"mdi:battery-charging-100":e<=0?"mdi:battery-charging-outline":`mdi:battery-charging-${e}`:e>=100?"mdi:battery":e<=0?"mdi:battery-outline":`mdi:battery-${e}`}var Re=class extends z{constructor(){super(...arguments);this.res={deviceName:"",global:new Map,rooms:new Map,all:[]};this.expanded=new Set;this._mode="all";this._selected=[];this._zones=[];this._repeats=1;this._optimisticState=new ot(e=>this.st(e)?.state,()=>this._requestUpdate());this._loader=new je(()=>this._requestUpdate());this.remoteFast=!1;this._remote=new Ye(e=>this._sendRemoteMove(e),400,e=>this._handleRemoteError(e));this._obstaclePop=new le(this,"obstacle-pop",240);this._historyMapStatus=new Map;this._historyMapCache=new Xe;this._onVisibility=()=>{document.visibilityState==="visible"&&this._syncMap()}}static getConfigElement(){return document.createElement(jt)}static getStubConfig(e){let t=vi(e);return t?{device_id:t}:{}}_requestUpdate(){this.requestUpdate(),this._sheetDialog?.requestUpdate()}registerSheetDialog(e){this._sheetDialog=e,this._syncDialogAccent()}unregisterSheetDialog(e){this._sheetDialog===e&&(this._sheetDialog=void 0)}_syncDialogAccent(){let e=this._sheetDialog;e&&(this._config?.color?e.style.setProperty("--card-accent",eo(this._config.color)):e.style.removeProperty("--card-accent"))}setConfig(e){if(!e)throw new Error("Invalid configuration");if(e.modes&&(!Array.isArray(e.modes)||e.modes.some(o=>!P.includes(o))))throw new Error(`modes must be a list of: ${P.join(", ")}`);let t=this._config?.device_id!==e.device_id||this._config?.entity!==e.entity;this._config={...e},this._mode=e.default_mode&&P.includes(e.default_mode)?e.default_mode:e.modes?.[0]??"all",t&&this._resetRobotState(),e.color?this.style.setProperty("--card-accent",eo(e.color)):this.style.removeProperty("--card-accent"),this._syncDialogAccent(),this._hass&&(this.res=ie(this._hass,this._config),this._syncMap()),this._requestUpdate()}set hass(e){let t=this._hass;this._hass=e,this._config&&((!t||t.entities!==e.entities||t.devices!==e.devices)&&(this.res=ie(e,this._config)),this._followFloor(),this._optimisticState.settle(),this._syncMap(),(!t||this._changed(t,e))&&this._requestUpdate())}_resetRobotState(){this.isConnected&&(this._obstaclePop.close(),this._sheetDialog?.remove(),this._sheetDialog=void 0),this._remoteHalt(!1),this._sheet=void 0,this.confirmation=void 0,this.timePicker=void 0,this.expanded.clear(),this._selected=[],this._zones=[],this._point=void 0,this._floor=void 0,this._repeats=1,this._optimisticState.clear(),this._historyMapStatus.clear(),this._loader.reset(),this._image=void 0,this._imageLoading=void 0,this._imageModel=void 0,this._extrasCache=void 0}_followFloor(){let e=Ve(this.vacuum);e!==void 0&&(this._floor!==void 0&&e!==this._floor&&this._clearSelection(),this._floor=e)}_syncMap(){let e=this._hass;if(!e||!this._config||!this.isConnected)return;let t=this.st(this.eid("camera.map_data")),o=_(t)?t.attributes.entity_picture:void 0,r=this.mapCamera?.attributes.frame_id,s=o?`${o}#${r??t?.last_updated??""}`:void 0,a=this.vacuum,c=Number(this.st(this.eid("sensor.cleaned_area"))?.state),m=!!a&&R.has(a.state)&&Number.isFinite(c)&&c>0;this._loader.update(e,o,s,m),this._usesImage()&&this._loadImage()}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this._onVisibility),this._syncMap()}get hass(){return this._hass}_changed(e,t){return Fe(e,t)||e.themes!==t.themes?!0:this.res.all.some(o=>e.states[o]!==t.states[o])||!!this.res.vacuum&&e.states[this.res.vacuum]!==t.states[this.res.vacuum]}disconnectedCallback(){this._stripFadeFrame!==void 0&&(cancelAnimationFrame(this._stripFadeFrame),this._stripFadeFrame=void 0),this._sheetDialog?.remove(),this._sheetDialog=void 0,super.disconnectedCallback(),document.removeEventListener("visibilitychange",this._onVisibility),this._remoteHalt(!0),this._loader.dispose(),this._imageLoading=void 0,this._optimisticState.dispose(),this._historyMapStatus.clear()}getCardSize(){return 9}getGridOptions(){return{columns:12,min_columns:6}}t(e,t){return k(this._hass,e,t)}st(e){return e?this._hass?.states[e]:void 0}eid(e){return this.res.global.get(e)}roomEntity(e,t){return this.res.rooms.get(e)?.get(t)}get vacuum(){return this.st(this.res.vacuum)}get mapCamera(){return this.st(this.eid("camera.map"))}value(e){return this._optimisticState.get(e,this.st(e)?.state)}historyMapStatus(e){let t=Ii(e),o=this._historyMapStatus.get(t.key);if(o?.status==="valid")return"valid";if(o?.status==="loading"&&o.token===t.token)return"loading";if(o?.status==="invalid"&&o.token===t.token)return"invalid";let r=this._historyMapCache.get(t.key);if(r)return this._historyMapStatus.set(t.key,{status:r,token:t.token}),r;this._historyMapStatus.set(t.key,{status:"loading",token:t.token});let s=new Image;return s.onload=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"valid",token:t.token}),this._historyMapCache.set(t.key,"valid"),this._requestUpdate())},s.onerror=()=>{this._historyMapStatus.get(t.key)?.token===t.token&&(this._historyMapStatus.set(t.key,{status:"invalid",token:t.token}),this._historyMapCache.set(t.key,"invalid"),this._requestUpdate())},s.src=e,"loading"}label(e,t){return oe(this.st(e),this.res.deviceName,t)}fmt(e,t){try{return this._hass?.formatEntityState?.(e,t)??t??e.state}catch{return t??e.state}}setOption(e,t){this._optimistic(e,t),this._call("select","select_option",{entity_id:e,option:t})}setSwitch(e,t){this._optimistic(e,t?"on":"off"),this._call("switch",t?"turn_on":"turn_off",{entity_id:e})}stepNumber(e,t){this._optimisticState.debounce(e,t,()=>{this._optimistic(e,String(t)),this._call("number","set_value",{entity_id:e,value:t})})}press(e){this._call("button","press",{entity_id:e})}setTime(e,t){this._optimistic(e,t),this._call("time","set_value",{entity_id:e,time:t})}openTimePicker(e,t){let o=(this.value(e)??this.st(e)?.state??"00:00").slice(0,5),r=/^(\d{1,2}):(\d{2})$/.exec(o),s=Math.min(23,Math.max(0,Number(r?.[1]??0))),a=Math.min(59,Math.max(0,Number(r?.[2]??0)));this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.confirmation=void 0,this.timePicker={id:e,name:t,hour:s,minute:a},this._requestUpdate()}moreInfo(e){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e},bubbles:!0,composed:!0}))}confirm(e){this.renderRoot.querySelector(".confirm-dialog")?.close(),this.confirmation=e,this._requestUpdate()}_resolveConfirmation(e){let t=this.confirmation;this.confirmation=void 0,this._requestUpdate(),e&&t?.action()}_confirmationClosed(){this.confirmation=void 0,this._requestUpdate()}_timePickerSelect(e,t){let o=this.timePicker;o&&(o[e]=t,this._requestUpdate())}_resolveTimePicker(e){let t=this.timePicker;if(this.renderRoot.querySelector(".time-picker-dialog")?.close(),this.timePicker=void 0,e&&t){let r=String(t.hour).padStart(2,"0"),s=String(t.minute).padStart(2,"0");this.setTime(t.id,`${r}:${s}:00`)}else this._requestUpdate()}_timeWheel(e,t,o,r){return l`<select
       class="time-wheel-native"
       aria-label=${r}
       .value=${String(o).padStart(2,"0")}
@@ -2632,7 +2694,7 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
         ${this._hidden("header")?u:this._header()}
         ${this._hidden("alerts")?u:this._alerts()}
         ${this._hidden("status")?u:this._status()}
-        ${this._hidden("map")?u:this._map()}
+        ${this._hidden("map")?this._noMapRoomPicker():this._map()}
         ${this._hidden("modes")?u:this._modesBar()}
         ${this._hidden("quick")?u:this._quick()}
         ${this._hidden("actions")?u:this._actions()}
@@ -2699,7 +2761,7 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
             </div>
           </dialog>`:u}
     </ha-card>
-  `:l`<ha-card><div class="card"><div class="alert warning" style="margin-top:12px"><ha-icon icon="mdi:robot-vacuum-alert"></ha-icon><div class="alert-text">${this.t("error.not_found")}</div></div></div></ha-card>`}updated(){this._stripFadeFrame!==void 0&&cancelAnimationFrame(this._stripFadeFrame),this._stripFadeFrame=requestAnimationFrame(()=>{this._stripFadeFrame=void 0,this.renderRoot.querySelectorAll(".map-rooms").forEach(Ee)});let e=this.renderRoot.querySelector(".confirm-popover");this.confirmation&&e&&!e.matches(":popover-open")&&e.showPopover();let t=this.renderRoot.querySelector(".time-picker-dialog");this.timePicker&&t&&!t.open&&t.showModal()}_header(){let e=this.vacuum,t=this.st(this.eid("sensor.error")),o=e.state==="error"||_(t)&&!to.has(t.state),r=R.has(e.state)||!!e.attributes.washing||!!e.attributes.drying,s=o?"var(--error-color, #db4437)":r?"var(--card-accent)":"var(--state-inactive-color, #9e9e9e)",a=this.st(this.eid("sensor.state")),c=this.st(this.eid("sensor.status")),m=[_(a)?this.fmt(a):_(c)?this.fmt(c):this.fmt(e)],d=this.st(this.eid("sensor.cleaning_progress"));R.has(e.state)&&_(d)&&Number(d.state)>0&&m.push(this.fmt(d));let p=this.st(this.eid("sensor.current_room"));e.state==="cleaning"&&_(p)&&m.push(p.state);let h=this._config.name||this.res.deviceName||String(e.attributes.friendly_name??""),g=this.st(this.eid("sensor.battery_level")),v=_(g)?Number(g.state):Number(e.attributes.battery_level??e.attributes.battery),f=this.st(this.eid("binary_sensor.charging_state"))?.state==="on"||!!e.attributes.charging,b=v<=15?"var(--error-color, #db4437)":v<=30?"var(--warning-color, #ffa600)":f?"var(--success-color, #43a047)":"var(--secondary-text-color)",y=this._config.icon||(o?"mdi:robot-vacuum-alert":"mdi:robot-vacuum"),x=()=>this.moreInfo(e.entity_id);return l`<div class="tile" style="--tile-color:${s}">
+  `:l`<ha-card><div class="card"><div class="alert warning" style="margin-top:12px"><ha-icon icon="mdi:robot-vacuum-alert"></ha-icon><div class="alert-text">${this.t("error.not_found")}</div></div></div></ha-card>`}updated(){this._stripFadeFrame!==void 0&&cancelAnimationFrame(this._stripFadeFrame),this._stripFadeFrame=requestAnimationFrame(()=>{this._stripFadeFrame=void 0,this.renderRoot.querySelectorAll(".map-rooms, .no-map-rooms").forEach(Ee)});let e=this.renderRoot.querySelector(".confirm-popover");this.confirmation&&e&&!e.matches(":popover-open")&&e.showPopover();let t=this.renderRoot.querySelector(".time-picker-dialog");this.timePicker&&t&&!t.open&&t.showModal()}_header(){let e=this.vacuum,t=this.st(this.eid("sensor.error")),o=e.state==="error"||_(t)&&!to.has(t.state),r=R.has(e.state)||!!e.attributes.washing||!!e.attributes.drying,s=o?"var(--error-color, #db4437)":r?"var(--card-accent)":"var(--state-inactive-color, #9e9e9e)",a=this.st(this.eid("sensor.state")),c=this.st(this.eid("sensor.status")),m=[_(a)?this.fmt(a):_(c)?this.fmt(c):this.fmt(e)],d=this.st(this.eid("sensor.cleaning_progress"));R.has(e.state)&&_(d)&&Number(d.state)>0&&m.push(this.fmt(d));let p=this.st(this.eid("sensor.current_room"));e.state==="cleaning"&&_(p)&&m.push(p.state);let h=this._config.name||this.res.deviceName||String(e.attributes.friendly_name??""),g=this.st(this.eid("sensor.battery_level")),v=_(g)?Number(g.state):Number(e.attributes.battery_level??e.attributes.battery),f=this.st(this.eid("binary_sensor.charging_state"))?.state==="on"||!!e.attributes.charging,b=v<=15?"var(--error-color, #db4437)":v<=30?"var(--warning-color, #ffa600)":f?"var(--success-color, #43a047)":"var(--secondary-text-color)",y=this._config.icon||(o?"mdi:robot-vacuum-alert":"mdi:robot-vacuum"),x=()=>this.moreInfo(e.entity_id);return l`<div class="tile" style="--tile-color:${s}">
       <div class="tile-main" role="button" tabindex="0" @click=${x} @keydown=${$e(x)}>
         <div class="tile-icon"><ha-icon icon=${y}></ha-icon>${o?l`<span class="badge"><ha-icon icon="mdi:exclamation-thick"></ha-icon></span>`:u}</div>
         <div class="tile-info">
@@ -2769,12 +2831,17 @@ var Oe=globalThis,De=Oe.ShadowRoot&&(Oe.ShadyCSS===void 0||Oe.ShadyCSS.nativeSha
             <strong>${e.type??this.t("obstacle.unknown")}</strong>
             <span class="muted">${[e.room,e.possibility!==void 0?this.t("obstacle.confidence",{n:e.possibility}):""].filter(Boolean).join(" \xB7 ")}</span>
             ${e.ignored?l`<span class="muted">${this.t("obstacle.ignored")}</span>`:u}
-          </div>`:u;return this._obstaclePop.render(t,"dialog",e?.type??this.t("obstacle.unknown"))}_roomChips(e){let t=this.rooms.filter(o=>!o.hidden);return this.mode!=="rooms"||!t.length?u:l`<div class=${e} role="group" aria-label=${this.t("mode.rooms")} @wheel=${ze} @scroll=${Ae}
+          </div>`:u;return this._obstaclePop.render(t,"dialog",e?.type??this.t("obstacle.unknown"))}_roomChips(e,t=!1){let o=this.rooms.filter(a=>!a.hidden);if(this.mode!=="rooms"||!o.length)return u;let r=l`<div class=${e} role="group" aria-label=${this.t("mode.rooms")} @wheel=${ze} @scroll=${Ae}
       @pointerdown=${Me} @pointermove=${Te} @pointerup=${q} @pointercancel=${q}>
-      ${t.map(o=>{let r=this._selected.indexOf(o.id);return l`<button class="chip" aria-pressed=${r>=0?"true":"false"} style="--chip-color:${ae(o.id)}" @click=${()=>this._toggleRoom(o.id)}>
-          ${r>=0?l`<span class="order">${r+1}</span>`:l`<ha-icon icon=${o.icon||"mdi:home-outline"}></ha-icon>`}<span>${o.name}</span>
+      ${o.map(a=>{let c=this._selected.indexOf(a.id);return l`<button class="chip" aria-pressed=${c>=0?"true":"false"} style="--chip-color:${ae(a.id)}" @click=${()=>this._toggleRoom(a.id)}>
+          ${c>=0?l`<span class="order">${c+1}</span>`:l`<ha-icon icon=${a.icon||"mdi:home-outline"}></ha-icon>`}<span>${a.name}</span>
         </button>`})}
-    </div>`}_floorChip(){let e=this.eid("select.selected_map"),t=this.st(e),o=t?.attributes.options??[];if(!e||!I(t)||o.length<2)return u;let r=this.label(e),s=this.value(e)??t.state,a=`${r}: ${this.fmt(t,s)}`,c=l`<ha-icon icon="mdi:layers-outline"></ha-icon><span class="chip-value">${this.fmt(t,s)}</span>`,m=this.vacuum;return m&&R.has(m.state)?l`<span class="chip floor" title=${a}>${c}</span>`:l`<label class="chip floor" title=${a}>${c}<ha-icon class="chevron" icon="mdi:menu-down"></ha-icon>
+    </div>`;if(!t)return r;let s=this._primary();return l`<div class="no-map-room-picker">
+      ${r}
+      <button class="no-map-room-play" ?disabled=${!s.run} aria-label=${s.label} title=${s.label} @click=${()=>s.run?.()}>
+        <ha-icon icon=${s.icon}></ha-icon>
+      </button>
+    </div>`}_noMapRoomPicker(){return this._roomChips("no-map-rooms",!0)}_floorChip(){let e=this.eid("select.selected_map"),t=this.st(e),o=t?.attributes.options??[];if(!e||!I(t)||o.length<2)return u;let r=this.label(e),s=this.value(e)??t.state,a=`${r}: ${this.fmt(t,s)}`,c=l`<ha-icon icon="mdi:layers-outline"></ha-icon><span class="chip-value">${this.fmt(t,s)}</span>`,m=this.vacuum;return m&&R.has(m.state)?l`<span class="chip floor" title=${a}>${c}</span>`:l`<label class="chip floor" title=${a}>${c}<ha-icon class="chevron" icon="mdi:menu-down"></ha-icon>
       <select aria-label=${r} .value=${s} @change=${d=>this.setOption(e,d.target.value)}>
         ${o.map(d=>l`<option value=${d} ?selected=${d===s}>${this.fmt(t,d)}</option>`)}
       </select>
