@@ -21,6 +21,39 @@ export function wheelToHorizontal(e: WheelEvent) {
   el.scrollLeft = next;
 }
 
+/**
+ * Reveal an item only when it is actually clipped by the horizontal viewport.
+ * The item is never centered and the scroll distance is the minimum required.
+ */
+export function revealStripItem(
+  container: HTMLElement | null | undefined,
+  item: HTMLElement | null | undefined,
+  behavior: ScrollBehavior = "smooth",
+) {
+  if (!container || !item || container.scrollWidth <= container.clientWidth) return;
+
+  const containerRect = container.getBoundingClientRect();
+  const itemRect = item.getBoundingClientRect();
+  const styles = getComputedStyle(container);
+  const paddingStart = Number.parseFloat(styles.scrollPaddingLeft) || 0;
+  const paddingEnd = Number.parseFloat(styles.scrollPaddingRight) || 0;
+  const visibleStart = containerRect.left + paddingStart;
+  const visibleEnd = containerRect.right - paddingEnd;
+
+  let delta = 0;
+  if (itemRect.left < visibleStart) delta = itemRect.left - visibleStart;
+  else if (itemRect.right > visibleEnd) delta = itemRect.right - visibleEnd;
+
+  if (Math.abs(delta) < 0.5) return;
+
+  const max = Math.max(0, container.scrollWidth - container.clientWidth);
+  const target = Math.max(0, Math.min(max, container.scrollLeft + delta));
+  if (Math.abs(target - container.scrollLeft) < 0.5) return;
+
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  container.scrollTo({ left: target, behavior: reducedMotion ? "auto" : behavior });
+}
+
 /** Marks the ends of a strip that hide content (data-more-start, data-more-end), for the fade. */
 export function updateFade(el: Element | null | undefined) {
   if (!(el instanceof HTMLElement)) return;
