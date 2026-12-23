@@ -113,7 +113,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "v$VERSION"             "dist/dreame-vacuum-card.js"             --target "$(git rev-parse HEAD)"             --title "Dreame Vacuum Card v$VERSION"             --generate-notes
+          gh release create "v$VERSION"             "dist/dreame-vacuum-card.js"             --target "31adad5ff53344a5a2c9673a8ce68db489d62e3c"             --title "Dreame Vacuum Card v$VERSION"             --generate-notes
 
       - name: Remove v0.1.92
         env:
