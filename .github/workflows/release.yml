@@ -18,25 +18,6 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     steps:
-      - name: Remove old releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[] | [.id, .tag_name] | @tsv' |
-            while IFS=$'\t' read -r release_id tag_name; do
-              [[ -n "${release_id}" ]] || continue
-              [[ "${tag_name}" == "v0.1.91" ]] && continue
-
-              echo "Deleting old release ${tag_name}"
-              gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${release_id}"
-
-              echo "Deleting old tag ${tag_name}"
-              gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag_name}" || true
-            done
-
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
