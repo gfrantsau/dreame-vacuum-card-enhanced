@@ -336,23 +336,81 @@ export const cardStyles = css`
     position: relative;
     z-index: 1;
   }
+  .no-map-room-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .no-map-rooms {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 6px;
+    padding: 2px 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    --fade-start: 0px;
+    --fade-end: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+  }
+  .no-map-rooms > * {
+    position: relative;
+    z-index: 1;
+  }
   /* Mouse drag (see scroll.ts): no text selection, a closed hand while dragging */
-  .map-rooms {
+  .map-rooms,
+  .no-map-rooms {
     user-select: none;
     -webkit-user-select: none;
   }
   .map-rooms[data-dragging],
-  .map-rooms[data-dragging] * {
+  .map-rooms[data-dragging] *,
+  .no-map-rooms[data-dragging],
+  .no-map-rooms[data-dragging] * {
     cursor: grabbing;
   }
-  .map-rooms[data-more-start] {
+  .map-rooms[data-more-start],
+  .no-map-rooms[data-more-start] {
     --fade-start: 32px;
   }
-  .map-rooms[data-more-end] {
+  .map-rooms[data-more-end],
+  .no-map-rooms[data-more-end] {
     --fade-end: 32px;
   }
-  .map-rooms::-webkit-scrollbar {
+  .map-rooms::-webkit-scrollbar,
+  .no-map-rooms::-webkit-scrollbar {
     display: none;
+  }
+  .no-map-room-play {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 14px;
+    background: var(--card-accent);
+    color: #fff;
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    --mdc-icon-size: 24px;
+    transition: filter 160ms ease, transform 160ms ease, opacity 160ms ease;
+  }
+  .no-map-room-play[disabled] {
+    opacity: 0.36;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .no-map-room-play:not([disabled]):hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
   }
   /* Floor: icon, name (cut when long) and chevron; the native select covers it without popovers */
   .chip.floor {
@@ -384,7 +442,8 @@ export const cardStyles = css`
     font-size: 16px;
   }
   .map-tools .chip,
-  .map-rooms .chip {
+  .map-rooms .chip,
+  .no-map-rooms .chip {
     flex: none;
     border: 1px solid rgba(186, 206, 232, 0.28);
     background: rgba(18, 27, 44, 0.96);
@@ -401,7 +460,8 @@ export const cardStyles = css`
       transform 160ms ease;
   }
   .map-rooms .chip[aria-pressed="true"],
-  .map-rooms .chip[aria-current="true"] {
+  .map-rooms .chip[aria-current="true"],
+  .no-map-rooms .chip[aria-pressed="true"] {
     background: color-mix(in srgb, var(--card-accent) 18%, rgba(18, 27, 44, 0.97));
     border-color: color-mix(in srgb, var(--card-accent) 76%, rgba(186, 206, 232, 0.30));
     color: #fff;
@@ -412,7 +472,8 @@ export const cardStyles = css`
     font-weight: var(--ha-font-weight-medium, 500);
   }
   .map-rooms .chip[aria-pressed="true"]::before,
-  .map-rooms .chip[aria-current="true"]::before {
+  .map-rooms .chip[aria-current="true"]::before,
+  .no-map-rooms .chip[aria-pressed="true"]::before {
     display: none;
   }
   .map-rooms .chip.done {
@@ -423,7 +484,8 @@ export const cardStyles = css`
   }
   @media (hover: hover) and (pointer: fine) {
     .map-tools .chip:hover,
-    .map-rooms .chip:hover {
+    .map-rooms .chip:hover,
+    .no-map-rooms .chip:hover {
       background: rgba(27, 38, 58, 0.98);
       border-color: rgba(210, 224, 242, 0.36);
       box-shadow:
