@@ -54,4 +54,4 @@ jobs:
                 -H "X-GitHub-Api-Version: 2026-03-10" \
                 "${API_URL}/repos/${REPOSITORY}/actions/runs/${run_id}"
             done
-          fi
+          done
