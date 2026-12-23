@@ -336,6 +336,37 @@ export const cardStyles = css`
     position: relative;
     z-index: 1;
   }
+  .no-map-control-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .no-map-rooms {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 6px;
+    padding: 2px 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    --fade-start: 0px;
+    --fade-end: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+  }
+  .no-map-rooms > * { position: relative; z-index: 1; }
+  .no-map-rooms::-webkit-scrollbar { display: none; }
+  .no-map-rooms .strip-label { flex: none; }
+  .no-map-rooms {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .no-map-rooms[data-dragging],
+  .no-map-rooms[data-dragging] * { cursor: grabbing; }
+  .no-map-rooms[data-more-start] { --fade-start: 32px; }
+  .no-map-rooms[data-more-end] { --fade-end: 32px; }
   .no-map-room-picker {
     display: flex;
     align-items: center;
@@ -459,7 +490,7 @@ export const cardStyles = css`
       box-shadow 160ms ease,
       transform 160ms ease;
   }
-  .map-rooms .chip[aria-pressed="true"],
+  .no-map-rooms .chip[aria-current="true"] {
   .map-rooms .chip[aria-current="true"],
   .no-map-rooms .chip[aria-pressed="true"] {
     background: color-mix(in srgb, var(--card-accent) 18%, rgba(18, 27, 44, 0.97));
@@ -476,6 +507,7 @@ export const cardStyles = css`
   .no-map-rooms .chip[aria-pressed="true"]::before {
     display: none;
   }
+  .no-map-rooms .chip[aria-current="true"] .order { background: var(--card-accent); }
   .map-rooms .chip.done {
     color: rgba(255, 255, 255, 0.62);
   }
