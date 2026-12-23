@@ -29,7 +29,7 @@ import { Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
 import { HistoryMapCache, historyMapKey } from "./history-cache";
 import { SHEET_DIALOG_TYPE } from "./sheet-dialog";
-import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, wheelToHorizontal } from "./scroll";
+import { onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripScroll, updateFade, wheelToHorizontal } from "./scroll";
 import { OptimisticState } from "./optimistic-state";
 import { CONSUMABLES, consumablePart, maintenancePart, partText, uniqueParts } from "./consumables";
 import { QUICK, SHEETS, type HistoryMapStatus, type SheetHost, type SheetName } from "./sheets";
@@ -119,6 +119,7 @@ export class DreameCard extends LitElement implements SheetHost {
   private _repeats = 1;
   private _sheet?: SheetName;
   private _sheetDialog?: HTMLElement & { requestUpdate(): void };
+  private _stripFadeFrame?: number;
   private readonly _optimisticState = new OptimisticState(
     (id) => this.st(id)?.state,
     () => this._requestUpdate(),
@@ -275,6 +276,10 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** Stops map downloads and pending number changes when the card leaves the page. */
   disconnectedCallback() {
+    if (this._stripFadeFrame !== undefined) {
+      cancelAnimationFrame(this._stripFadeFrame);
+      this._stripFadeFrame = undefined;
+    }
     this._sheetDialog?.remove();
     this._sheetDialog = undefined;
     super.disconnectedCallback();
@@ -816,6 +821,12 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   protected updated() {
+    if (this._stripFadeFrame !== undefined) cancelAnimationFrame(this._stripFadeFrame);
+    this._stripFadeFrame = requestAnimationFrame(() => {
+      this._stripFadeFrame = undefined;
+      this.renderRoot.querySelectorAll<HTMLElement>(".map-rooms").forEach(updateFade);
+    });
+
     const confirmationPopover = this.renderRoot.querySelector<HTMLElement & { showPopover(): void }>(".confirm-popover");
     if (this.confirmation && confirmationPopover && !confirmationPopover.matches(":popover-open")) {
       confirmationPopover.showPopover();
