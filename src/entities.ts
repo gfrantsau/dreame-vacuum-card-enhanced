@@ -68,6 +68,20 @@ function better(hass: HomeAssistant, candidate: string, current: string): boolea
   return score(a) > score(b);
 }
 
+/**
+ * True when an entity mapping or display formatter changed without necessarily changing a state.
+ */
+export function displayChanged(old: HomeAssistant, hass: HomeAssistant): boolean {
+  return (
+    old.entities !== hass.entities ||
+    old.devices !== hass.devices ||
+    old.locale !== hass.locale ||
+    old.language !== hass.language ||
+    old.formatEntityState !== hass.formatEntityState
+  );
+}
+
+
 /** Device id from the config: `device_id`, or the device of `entity`. */
 export function findDeviceId(hass: HomeAssistant, config: CardConfig): string | undefined {
   if (config.device_id) return config.device_id;
