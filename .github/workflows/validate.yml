@@ -1,59 +1,41 @@
-# Validation of the repository, in two independent jobs:
-#   hacs  HACS's own checks: hacs.json, the README, the description, the topics and
-#         the issues, as the HACS default store requires. It must pass with no check
-#         turned off before a release is submitted to hacs/default.
-#   card  type check, unit tests and build of the card, and a check that the
-#         committed dist/dreame-vacuum-card.js matches the sources.
-#
-# Runs on every push and pull request, every night (only the HACS checks: HACS
-# changes them over time), and by hand from the Actions tab (workflow_dispatch),
-# for example after changing a setting HACS checks on GitHub, such as the topics.
-name: Validate
+name: CI
 
 on:
   push:
+    branches:
+      - main
   pull_request:
-  schedule:
-    - cron: "0 0 * * *"
   workflow_dispatch:
 
-# No permissions by default; each job asks for what it reads.
-permissions: {}
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   hacs:
-    name: HACS
+    name: HACS validation
     runs-on: ubuntu-latest
     steps:
-      # Reads the repository through the GitHub API, so no checkout is needed.
-      - uses: hacs/action@main
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
           category: plugin
-          # No result comment on pull requests: it would need write permission.
           comment: "false"
 
-  card:
-    name: Card build
-    # Nothing in the sources changes overnight: the nightly run is for the HACS checks
-    if: github.event_name != 'schedule'
+  test:
+    name: Tests and build
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+
+      - uses: actions/setup-node@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           node-version: 24
           cache: npm
-      # npm ci installs exactly the versions in package-lock.json, so esbuild produces
-      # the same output as on the maintainer's machine.
+
       - run: npm ci
-      # Type check, unit tests and build (see the scripts in package.json)
       - run: npm run check
-      # The publish workflow owns dist synchronization: after a merged change it
-      # rebuilds the card, updates the committed bundle, and compares the generated
-      # output before publishing the release. Keeping the same comparison here
-      # creates a race on the merge commit, because Validate can run before that
-      # release workflow has committed the new bundle.
