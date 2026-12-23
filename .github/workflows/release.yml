@@ -73,7 +73,7 @@ jobs:
           fi
 
           current_patch="${version##*.}"
-          if [[ "$current_patch" -ne "$expected_patch ]]; then
+          if [[ "$current_patch" -ne "$expected_patch" ]]; then
             if [[ "$latest_patch" =~ ^[0-9]+$ && "$current_patch" -eq $((latest_patch - 1)) ]]; then
               echo "Rollback release detected."
             else
