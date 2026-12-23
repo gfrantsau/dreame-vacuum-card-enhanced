@@ -487,6 +487,7 @@ export function historySheet(host: SheetHost) {
     const pic = runPicture(pictures, run.timestamp);
     return !!pic && host.historyMapStatus(pic) === "loading";
   });
+  const visibleHistory = pendingHistory ? [] : history;
   const obstacles = Object.entries((host.mapCamera?.attributes.obstacles ?? {}) as Record<string, any>);
   const obstaclePics = Object.entries((host.mapCamera?.attributes.obstacle_picture ?? {}) as Record<string, string>);
   const picFor = (id: string) => obstaclePics.find(([label]) => label.split(":")[0] === id)?.[1];
@@ -494,9 +495,9 @@ export function historySheet(host: SheetHost) {
     ${group(host, "group.totals", TOTALS.slice(0, 4))}
     <section class="group">
       <h3 class="group-title">${host.t("group.runs")}</h3>
-      ${history.length
+      ${visibleHistory.length
         ? html`<div class="runs">
-            ${history.map(({ run: r, pic }) => {
+            ${visibleHistory.map(({ run: r, pic }) => {
               const key = `run-${r.key}`;
               const open = host.expanded.has(key);
               return html`<div class="run">
