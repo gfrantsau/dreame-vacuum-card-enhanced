@@ -218,6 +218,8 @@ hide: []
 | `map_height` | `number` | `0` | Fixed map height in pixels (the visual editor offers `0` to `1200`). `0` adapts automatically to the map's aspect ratio. |
 | `hide` | `string[]` | `[]` | Sections to hide: `header`, `alerts`, `status`, `map`, `modes`, `quick`, `actions`, `menu`. |
 
+> **Map-free room control:** use `hide: [map]` with `default_mode: rooms` (and optionally `modes: [rooms]`) to keep the room selector visible without the map. The room chips show the selected cleaning order and the play button starts the selected rooms.
+
 ## Tile Card Features
 
 For compact dashboards, the bundle also registers three native-style feature rows for Home Assistant's built-in **Tile** card (*Edit card → Features → Add feature*). Each row follows Home Assistant's native 42 px feature geometry, border radius, and accent color.
