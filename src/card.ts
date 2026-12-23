@@ -738,7 +738,7 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("header") ? nothing : this._header()}
         ${this._hidden("alerts") ? nothing : this._alerts()}
         ${this._hidden("status") ? nothing : this._status()}
-        ${this._hidden("map") ? nothing : this._map()}
+        ${this._hidden("map") ? this._noMapRoomPicker() : this._map()}
         ${this._hidden("modes") ? nothing : this._modesBar()}
         ${this._hidden("quick") ? nothing : this._quick()}
         ${this._hidden("actions") ? nothing : this._actions()}
@@ -823,7 +823,7 @@ export class DreameCard extends LitElement implements SheetHost {
     if (this._stripFadeFrame !== undefined) cancelAnimationFrame(this._stripFadeFrame);
     this._stripFadeFrame = requestAnimationFrame(() => {
       this._stripFadeFrame = undefined;
-      this.renderRoot.querySelectorAll<HTMLElement>(".map-rooms").forEach(updateFade);
+      this.renderRoot.querySelectorAll<HTMLElement>(".map-rooms, .no-map-rooms").forEach(updateFade);
     });
 
     const confirmationPopover = this.renderRoot.querySelector<HTMLElement & { showPopover(): void }>(".confirm-popover");
@@ -1124,11 +1124,11 @@ export class DreameCard extends LitElement implements SheetHost {
     return this._obstaclePop.render(content, "dialog", o?.type ?? this.t("obstacle.unknown"));
   }
 
-  /** Room chips for rooms mode, with the selection order; `cls` picks the on-map strip or the plain row. */
-  private _roomChips(cls: string) {
+  /** Room chips for rooms mode, with the selection order. */
+  private _roomChips(cls: string, withPrimary = false) {
     const rooms = this.rooms.filter((r) => !r.hidden);
     if (this.mode !== "rooms" || !rooms.length) return nothing;
-    return html`<div class=${cls} role="group" aria-label=${this.t("mode.rooms")} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
+    const strip = html`<div class=${cls} role="group" aria-label=${this.t("mode.rooms")} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
       @pointerdown=${onStripPointerDown} @pointermove=${onStripPointerMove} @pointerup=${onStripPointerUp} @pointercancel=${onStripPointerUp}>
       ${rooms.map((r) => {
         const i = this._selected.indexOf(r.id);
@@ -1137,6 +1137,19 @@ export class DreameCard extends LitElement implements SheetHost {
         </button>`;
       })}
     </div>`;
+    if (!withPrimary) return strip;
+    const primary = this._primary();
+    return html`<div class="no-map-room-picker">
+      ${strip}
+      <button class="no-map-room-play" ?disabled=${!primary.run} aria-label=${primary.label} title=${primary.label} @click=${() => primary.run?.()}>
+        <ha-icon icon=${primary.icon}></ha-icon>
+      </button>
+    </div>`;
+  }
+
+  /** Room selector shown when the map section is explicitly hidden. */
+  private _noMapRoomPicker() {
+    return this._roomChips("no-map-rooms", true);
   }
 
   /**
