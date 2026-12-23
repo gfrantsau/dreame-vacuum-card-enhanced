@@ -355,66 +355,15 @@ export const cardStyles = css`
     --fade-end: 0px;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
-  }
-  .no-map-rooms > * { position: relative; z-index: 1; }
-  .no-map-rooms::-webkit-scrollbar { display: none; }
-  .no-map-rooms .strip-label { flex: none; }
-  .no-map-rooms {
     user-select: none;
     -webkit-user-select: none;
   }
+  .no-map-rooms > * { position: relative; z-index: 1; }
   .no-map-rooms[data-dragging],
   .no-map-rooms[data-dragging] * { cursor: grabbing; }
   .no-map-rooms[data-more-start] { --fade-start: 32px; }
   .no-map-rooms[data-more-end] { --fade-end: 32px; }
-  .no-map-room-picker {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .no-map-rooms {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    gap: 6px;
-    padding: 2px 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    --fade-start: 0px;
-    --fade-end: 0px;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
-  }
-  .no-map-rooms > * {
-    position: relative;
-    z-index: 1;
-  }
-  /* Mouse drag (see scroll.ts): no text selection, a closed hand while dragging */
-  .map-rooms,
-  .no-map-rooms {
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .map-rooms[data-dragging],
-  .map-rooms[data-dragging] *,
-  .no-map-rooms[data-dragging],
-  .no-map-rooms[data-dragging] * {
-    cursor: grabbing;
-  }
-  .map-rooms[data-more-start],
-  .no-map-rooms[data-more-start] {
-    --fade-start: 32px;
-  }
-  .map-rooms[data-more-end],
-  .no-map-rooms[data-more-end] {
-    --fade-end: 32px;
-  }
-  .map-rooms::-webkit-scrollbar,
-  .no-map-rooms::-webkit-scrollbar {
-    display: none;
-  }
+  .no-map-rooms::-webkit-scrollbar { display: none; }
   .no-map-room-play {
     flex: 0 0 44px;
     width: 44px;
@@ -426,22 +375,19 @@ export const cardStyles = css`
     border-radius: 14px;
     background: var(--card-accent);
     color: #fff;
-    box-shadow:
-      0 6px 16px rgba(0, 0, 0, 0.22),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     cursor: pointer;
     --mdc-icon-size: 24px;
     transition: filter 160ms ease, transform 160ms ease, opacity 160ms ease;
   }
-  .no-map-room-play[disabled] {
-    opacity: 0.36;
-    cursor: default;
-  }
+  .no-map-room-play[disabled] { opacity: 0.36; cursor: default; }
   @media (hover: hover) and (pointer: fine) {
-    .no-map-room-play:not([disabled]):hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-    }
+    .no-map-room-play:not([disabled]):hover { filter: brightness(1.08); transform: translateY(-1px); }
+  }
+  .map-rooms,
+  .no-map-rooms {
+    user-select: none;
+    -webkit-user-select: none;
   }
   /* Floor: icon, name (cut when long) and chevron; the native select covers it without popovers */
   .chip.floor {
