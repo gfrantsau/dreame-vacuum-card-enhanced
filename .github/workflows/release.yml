@@ -73,9 +73,13 @@ jobs:
           fi
 
           current_patch="${version##*.}"
-          if [[ "$current_patch" -ne "$expected_patch" ]]; then
-            echo "Invalid release sequence: expected 0.1.$expected_patch, got $version"
-            exit 1
+          if [[ "$current_patch" -ne "$expected_patch ]]; then
+            if [[ "$latest_patch" =~ ^[0-9]+$ && "$current_patch" -eq $((latest_patch - 1)) ]]; then
+              echo "Rollback release detected."
+            else
+              echo "Invalid release sequence: expected 0.1.$expected_patch, got $version"
+              exit 1
+            fi
           fi
 
       - name: Commit generated bundle if needed
@@ -101,7 +105,7 @@ jobs:
         if: steps.version.outputs.exists != 'true'
         run: git diff --exit-code -- dist/dreame-vacuum-card.js
 
-      - name: Publish GitHub release
+      - name: Publish restored GitHub release
         if: steps.version.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,3 +114,15 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "v$VERSION"             "dist/dreame-vacuum-card.js"             --target "$(git rev-parse HEAD)"             --title "Dreame Vacuum Card v$VERSION"             --generate-notes
+
+      - name: Remove v0.1.92
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          old_id="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.1.92") | .id')"
+          if [[ -n "$old_id" ]]; then
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${old_id}" || true
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/v0.1.92" || true
+          fi
