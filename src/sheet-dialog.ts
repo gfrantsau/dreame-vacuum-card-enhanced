@@ -64,15 +64,6 @@ export class DreameCardDialog extends LitElement {
       display: none;
     }
 
-    .dialog-tabs[data-dragging] {
-      cursor: grabbing;
-      user-select: none;
-    }
-
-    .dialog-tabs[data-dragging] .chip {
-      cursor: grabbing;
-    }
-
     .dialog-scroll {
       flex: 1 1 auto;
       min-width: 0;
