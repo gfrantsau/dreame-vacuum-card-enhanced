@@ -76,6 +76,7 @@ export const QUICK = [
   "select.cleangenius_mode",
   "select.suction_level",
   "number.wetness_level",
+  "select.water_volume",
   "select.mop_pad_humidity",
   "select.mop_pressure",
   "select.cleaning_route",
@@ -84,7 +85,7 @@ export const QUICK = [
 const CLEANING_GROUPS: Group[] = [
   ["group.mode", ["select.cleangenius", "select.cleangenius_mode", "select.cleaning_mode", "switch.customized_cleaning"]],
   ["group.suction", ["select.suction_level", "switch.max_suction_power", "switch.large_particles_boost"]],
-  ["group.mopping", ["number.wetness_level", "select.mop_pad_humidity", "select.mop_pressure", "switch.mopping_with_detergent", "switch.mop_extend", "select.mop_extend_frequency", "switch.side_reach", "switch.floor_direction_cleaning"]],
+  ["group.mopping", ["number.wetness_level", "select.water_volume", "select.mop_pad_humidity", "select.mop_pressure", "switch.mopping_with_detergent", "switch.mop_extend", "select.mop_extend_frequency", "switch.side_reach", "switch.floor_direction_cleaning"]],
   ["group.route", ["select.cleaning_route", "select.auto_recleaning", "select.low_lying_area_frequency", "switch.dynamic_obstacle_cleaning"]],
   ["group.carpets", ["select.carpet_cleaning", "switch.carpet_boost", "switch.intensive_carpet_cleaning", "switch.clean_carpets_first", "switch.lift_chassis_on_carpet", "switch.side_brush_carpet_rotate"]],
 ];
@@ -147,7 +148,7 @@ const TOTALS = ["sensor.total_cleaned_area", "sensor.total_cleaning_time", "sens
 
 /** Per-room entities always shown, and the ones that need per-room settings turned on. */
 const ROOM_ALWAYS = ["select.order", "select.name", "select.visibility", "select.floor_material", "select.floor_material_direction"];
-const ROOM_CUSTOM = ["select.cleaning_mode", "select.suction_level", "number.wetness_level", "select.mop_pad_humidity", "select.mop_pressure", "select.cleaning_times", "select.cleaning_route"];
+const ROOM_CUSTOM = ["select.cleaning_mode", "select.suction_level", "number.wetness_level", "select.water_volume", "select.mop_pad_humidity", "select.mop_pressure", "select.cleaning_times", "select.cleaning_route"];
 
 /** Keys shown by the card outside the sheets (header, chips, alerts). */
 export const CARD_KEYS = [
@@ -444,6 +445,13 @@ export function historyRunsFromAttributes(attributes: Record<string, unknown>): 
     .filter((run): run is HistoryRun => !!run);
 }
 
+/** Finds the history map whose signed URL contains the run's exact start timestamp. */
+export function runPicture(pictures: Record<string, string>, timestamp: unknown): string | undefined {
+  const start = Math.trunc(Number(timestamp));
+  if (!Number.isFinite(start)) return undefined;
+  return Object.values(pictures).find((url) => Number(/[?&]v=(\d+)/.exec(url)?.[1]) === start);
+}
+
 export function historyRunsWithMaps(
   runs: HistoryRun[],
   pictures: string[],
@@ -469,9 +477,16 @@ export function historyRunsWithMaps(
 export function historySheet(host: SheetHost) {
   const hist = host.st(host.eid("sensor.cleaning_history"));
   const runs = hist ? historyRunsFromAttributes(hist.attributes) : [];
-  const pictures = Object.values((host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>)
-    .filter((url): url is string => typeof url === "string" && url.trim().length > 0);
-  const history = historyRunsWithMaps(runs, pictures, (url) => host.historyMapStatus(url));
+  const pictures = (host.mapCamera?.attributes.cleaning_history_picture ?? {}) as Record<string, string>;
+  const history = runs.reduce<Array<{ run: HistoryRun; pic: string }>>((visible, run) => {
+    const pic = runPicture(pictures, run.timestamp);
+    if (!pic) return visible;
+    return host.historyMapStatus(pic) === "valid" ? [...visible, { run, pic }] : visible;
+  }, []);
+  const pendingHistory = runs.some((run) => {
+    const pic = runPicture(pictures, run.timestamp);
+    return !!pic && host.historyMapStatus(pic) === "loading";
+  });
   const obstacles = Object.entries((host.mapCamera?.attributes.obstacles ?? {}) as Record<string, any>);
   const obstaclePics = Object.entries((host.mapCamera?.attributes.obstacle_picture ?? {}) as Record<string, string>);
   const picFor = (id: string) => obstaclePics.find(([label]) => label.split(":")[0] === id)?.[1];
@@ -479,9 +494,9 @@ export function historySheet(host: SheetHost) {
     ${group(host, "group.totals", TOTALS.slice(0, 4))}
     <section class="group">
       <h3 class="group-title">${host.t("group.runs")}</h3>
-      ${history.runs.length
+      ${history.length
         ? html`<div class="runs">
-            ${history.runs.map(({ run: r, pic }) => {
+            ${history.map(({ run: r, pic }) => {
               const key = `run-${r.key}`;
               const open = host.expanded.has(key);
               return html`<div class="run">
@@ -503,7 +518,7 @@ export function historySheet(host: SheetHost) {
               </div>`;
             })}
           </div>`
-        : history.pending
+        : pendingHistory
           ? html`<p class="empty">${host.t("map.loading")}</p>`
           : html`<p class="empty">${host.t("history.empty")}</p>`}
     </section>
