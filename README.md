@@ -41,7 +41,7 @@ A native-feeling [Home Assistant](https://www.home-assistant.io/) dashboard card
 
 ### Cleaning Control & Quick Settings
 - **All cleaning modes** in one place: whole home, ordered room selection (tap rooms in the sequence you want), custom zones (draw up to 5 rectangles; drag to move, resize via corner handle or arrow keys in 100 mm steps, or delete), spot cleaning, and go-to, with **1 to 3 passes**.
-- **Context-aware quick settings** right on the card (CleanGenius, cleaning mode, suction, wetness/humidity, mop pressure, route). Only settings active in the current mode are shown, updating dynamically as the robot switches state.
+- **Context-aware quick settings** right on the card (CleanGenius, cleaning mode, suction, wetness/water volume, mop pressure, route). Only settings active in the current mode are shown, updating dynamically as the robot switches state.
 - **Hold-to-drive remote control** supporting touch, mouse, and keyboard arrow keys at normal or fast speed. Release to stop immediately.
 - **Actionable alerts** surfacing robot errors (with one-tap *Clear warning*), low water, tank and dust-bag states, maintenance reminders, depleting consumables, and offline status.
 
@@ -50,8 +50,8 @@ Every control and diagnostic the robot exposes is organized into dialogs on desk
 
 | Sheet | What's inside |
 | :--- | :--- |
-| **Cleaning** | Saved shortcuts plus full mode, suction, mopping, route, and carpet configuration. |
-| **Rooms** | Cleaning order, room names, visibility, floor material and direction, plus per-room mode, suction, wetness, route, and passes when customized cleaning is enabled. |
+| **Cleaning** | Saved shortcuts plus full mode, suction, water volume, mopping, route, and carpet configuration. |
+| **Rooms** | Cleaning order, room names, visibility, floor material and direction, plus per-room mode, suction, water volume, wetness, route, and passes when customized cleaning is enabled. |
 | **Station** | Live station and tank telemetry, one-tap actions (wash, dry, empty, dust-bag dry, drain, base clean, self-repair), and mop-washing, drying, and auto-empty settings. |
 | **Maintenance** | Remaining life for every consumable (brushes, filter, mop pad, sensors, wheels, water filters, onboard tank) with confirmation-guarded resets. |
 | **Settings** | Obstacles & AI, charging, Do Not Disturb, voice & lights, map management, system controls, and read-only schedules. Any ungrouped entities exposed by your model automatically surface under **Other** (controls) and **Diagnostics** (sensors). |

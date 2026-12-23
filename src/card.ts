@@ -19,7 +19,7 @@
 import { LitElement, html, nothing, type TemplateResult } from "lit";
 import { cardStyles, menuStyles } from "./styles";
 import { t as translate, type StringKey } from "./localize";
-import { DOMAIN, entityLabel, firstDevice, floorOf, hasValue, isUsable, listRooms, resolve, RUNNING, type Resolved } from "./entities";
+import { DOMAIN, displayChanged, entityLabel, firstDevice, floorOf, hasValue, isUsable, listRooms, resolve, RUNNING, type Resolved } from "./entities";
 import { MapLoader } from "./map/loader";
 import { buildImageMap, readCarpets, readFurniture, readObstacles, type Furniture, type ImageMap, type MapModel, type Obstacle } from "./map/model";
 import { worldBox } from "./map/viewport";
@@ -222,6 +222,7 @@ export class DreameCard extends LitElement implements SheetHost {
     this._repeats = 1;
     this._optimisticState.clear();
     this._historyMapStatus.clear();
+    this._loader.reset();
     this._image = undefined;
     this._imageLoading = undefined;
     this._imageModel = undefined;
@@ -238,7 +239,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Feeds the latest map URL and frame key to the loader (or image fallback). */
   private _syncMap() {
     const hass = this._hass;
-    if (!hass || !this._config) return;
+    if (!hass || !this._config || !this.isConnected) return;
     const mapData = this.st(this.eid("camera.map_data"));
     const picture: string | undefined = hasValue(mapData) ? mapData.attributes.entity_picture : undefined;
     const frame = this.mapCamera?.attributes.frame_id;
@@ -268,9 +269,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** True when something the card shows differs between two hass objects. */
   private _changed(old: HomeAssistant, hass: HomeAssistant): boolean {
-    if (old.entities !== hass.entities || old.devices !== hass.devices || old.locale !== hass.locale || old.language !== hass.language || old.themes !== hass.themes) {
-      return true;
-    }
+    if (displayChanged(old, hass) || old.themes !== hass.themes) return true;
     return this.res.all.some((id) => old.states[id] !== hass.states[id]) || (!!this.res.vacuum && old.states[this.res.vacuum] !== hass.states[this.res.vacuum]);
   }
 

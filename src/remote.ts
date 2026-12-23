@@ -49,7 +49,7 @@ export class RemoteController {
   }
 
   stop(sendStop: boolean) {
-    const wasActive = this.active;
+    if (!this.active) return;
     const generation = ++this.generation;
     this.active = false;
     if (this.timer !== undefined) {
@@ -58,7 +58,7 @@ export class RemoteController {
     }
     this.queued = undefined;
 
-    if (sendStop && wasActive) this.dispatch({ rotation: 0, velocity: 0 }, generation);
+    if (sendStop) this.dispatch({ rotation: 0, velocity: 0 }, generation);
   }
 
   private dispatch(move: RemoteMove, generation: number) {

@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { floorOf, resolve } from "../src/entities";
+import { displayChanged, floorOf, resolve } from "../src/entities";
 import type { HassEntity, HomeAssistant } from "../src/types";
 
 const vacuum = (attributes: Record<string, unknown>): HassEntity => ({
@@ -99,4 +99,12 @@ test("resolve prefers a live unavailable entity over a restored unavailable dupl
   };
   const resolved = resolve(hass, { type: "custom:dreame-card", device_id: "device-1" });
   assert.equal(resolved.global.get("sensor.status"), "sensor.robot_status_2");
+});
+
+
+test("display changes include Home Assistant's state formatter", () => {
+  const old = { ...baseHass, formatEntityState: () => "raw" } as HomeAssistant;
+  assert.equal(displayChanged(old, { ...old, states: {} }), false);
+  assert.equal(displayChanged(old, { ...old, formatEntityState: () => "translated" }), true);
+  assert.equal(displayChanged(old, { ...old, language: "de" }), true);
 });

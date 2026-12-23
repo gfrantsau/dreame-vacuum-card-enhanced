@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { historyRunsWithMaps, type HistoryMapStatus, type HistoryRun } from "../src/sheets";
+import { historyRunsWithMaps, runPicture, type HistoryMapStatus, type HistoryRun } from "../src/sheets";
 
 const run = (key: string, timestamp: number): HistoryRun => ({ key, timestamp });
 
@@ -56,4 +56,16 @@ test("history parser ignores malformed entries", async () => {
   });
   assert.equal(runs.length, 1);
   assert.equal(runs[0].key, "12-13 11:00");
+});
+
+
+test("history map pictures are matched by exact run timestamp", () => {
+  const url = (start: number) => `/api/map?v=${start}`;
+  const pictures = {
+    first: url(1000),
+    second: url(900),
+  };
+  assert.equal(runPicture(pictures, 900), url(900));
+  assert.equal(runPicture(pictures, 1000.9), url(1000));
+  assert.equal(runPicture(pictures, 1234), undefined);
 });

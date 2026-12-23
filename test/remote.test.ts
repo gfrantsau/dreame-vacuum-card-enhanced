@@ -73,3 +73,26 @@ test("reports active errors but ignores stale errors after stop", async () => {
   await wait(5);
   assert.equal(errors.length, 1);
 });
+
+
+test("a second stop event does not cancel the queued stop command", async () => {
+  const sent: RemoteMove[] = [];
+  const pending: Array<() => void> = [];
+  const controller = new RemoteController((move) => {
+    sent.push(move);
+    return new Promise<void>((resolve) => pending.push(resolve));
+  }, 100);
+
+  controller.start(() => ({ rotation: 0, velocity: 150 }));
+  controller.stop(true);
+  controller.stop(false);
+  controller.stop(true);
+
+  pending.shift()!();
+  await wait(5);
+  assert.deepEqual(sent, [
+    { rotation: 0, velocity: 150 },
+    { rotation: 0, velocity: 0 },
+  ]);
+  controller.stop(false);
+});

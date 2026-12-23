@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.91] - 2026-12-23
+
+### Fixes
+- **Map lifecycle**: prevent duplicate frame downloads, clear stale vector maps when switching robots, and stop map work while the card is detached.
+- **Remote control**: keep the final stop command queued correctly when pointer lifecycle events fire more than once.
+- **Display updates**: refresh card and tile features when Home Assistant replaces its entity-state formatter after translations load.
+- **Cleaning history**: match map snapshots to runs by their exact start timestamp instead of list position.
+- **Zone gestures**: cancel an in-progress zone edit when a pinch gesture starts.
+
+### Features
+- **Water volume**: expose the water-volume select in quick settings, the Cleaning sheet, and per-room custom cleaning settings.
+
+[0.1.91]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.91
+
 ## [0.1.21] - 2026-12-21
 
 ### Fixes
