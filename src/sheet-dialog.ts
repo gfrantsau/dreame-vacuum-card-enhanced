@@ -14,6 +14,7 @@ import {
 import type { StringKey } from "./localize";
 import type { ScrollSnapshot } from "./sheets";
 import { cardStyles, menuStyles } from "./styles";
+import { onStripPointerDown, onStripPointerMove, onStripPointerUp, revealStripItem, wheelToHorizontal } from "./scroll";
 
 export const SHEET_DIALOG_TYPE = "dreame-card-dialog";
 
@@ -138,53 +139,15 @@ export class DreameCardDialog extends LitElement {
   private _closeResolve?: (value: boolean) => void;
   private _closedFired = false;
   private _lastTabName?: SheetName;
-  private _tabPointerStart?: { x: number; y: number };
-  private _tabDrag = false;
+  private _tabRevealFrame?: number;
 
-  private _scrollSelectedTab() {
-    const active = this.renderRoot.querySelector<HTMLElement>(
-      ".dialog-tabs .chip[aria-selected='true']"
-    );
-    active?.scrollIntoView({
-      behavior: "auto",
-      block: "nearest",
-      inline: "nearest",
-    });
+  private _revealSelectedTab() {
+    const tabs = this.renderRoot.querySelector<HTMLElement>(".dialog-tabs");
+    const active = tabs?.querySelector<HTMLElement>(".chip[aria-selected='true']");
+    revealStripItem(tabs, active);
   }
 
-  private _handleTabTouchStart = (ev: TouchEvent) => {
-    ev.stopPropagation();
-  };
-
-  private _handleTabPointerDown = (ev: PointerEvent) => {
-    if (ev.pointerType === "mouse" && ev.button !== 0) return;
-    this._tabPointerStart = { x: ev.clientX, y: ev.clientY };
-    this._tabDrag = false;
-  };
-
-  private _handleTabPointerMove = (ev: PointerEvent) => {
-    const start = this._tabPointerStart;
-    if (!start) return;
-    if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 8) {
-      this._tabDrag = true;
-    }
-  };
-
-  private _handleTabPointerUp = () => {
-    if (this._tabPointerStart) {
-      window.setTimeout(() => {
-        this._tabPointerStart = undefined;
-        this._tabDrag = false;
-      });
-    }
-  };
-
-  private _handleTabClick = (ev: MouseEvent, name: SheetName) => {
-    if (this._tabDrag) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      return;
-    }
+  private _handleTabClick = (name: SheetName) => {
     this.params?.host.openSheet(name);
   };
 
@@ -194,7 +157,11 @@ export class DreameCardDialog extends LitElement {
     const name = this.params?.name;
     if (name !== this._lastTabName) {
       this._lastTabName = name;
-      requestAnimationFrame(() => this._scrollSelectedTab());
+      if (this._tabRevealFrame !== undefined) cancelAnimationFrame(this._tabRevealFrame);
+      this._tabRevealFrame = requestAnimationFrame(() => {
+        this._tabRevealFrame = undefined;
+        this._revealSelectedTab();
+      });
     }
 
     if (!changedProperties.has("params")) return;
@@ -206,14 +173,17 @@ export class DreameCardDialog extends LitElement {
 
     this._registeredHost = nextHost;
     this._registeredHost?.registerSheetDialog(this);
-
-    requestAnimationFrame(() => this._scrollSelectedTab());
   }
 
   disconnectedCallback() {
     if (this._registeredHost) {
       this._registeredHost.unregisterSheetDialog(this);
       this._registeredHost = undefined;
+    }
+
+    if (this._tabRevealFrame !== undefined) {
+      cancelAnimationFrame(this._tabRevealFrame);
+      this._tabRevealFrame = undefined;
     }
 
     if (!this._closedFired) {
@@ -345,11 +315,11 @@ export class DreameCardDialog extends LitElement {
           : html`<div
               class="dialog-tabs"
               role="tablist"
-              @touchstart=${this._handleTabTouchStart}
-              @pointerdown=${this._handleTabPointerDown}
-              @pointermove=${this._handleTabPointerMove}
-              @pointerup=${this._handleTabPointerUp}
-              @pointercancel=${this._handleTabPointerUp}
+              @wheel=${wheelToHorizontal}
+              @pointerdown=${onStripPointerDown}
+              @pointermove=${onStripPointerMove}
+              @pointerup=${onStripPointerUp}
+              @pointercancel=${onStripPointerUp}
             >
               ${SHEETS.map(
                 (sheet) => html`<button
@@ -357,7 +327,7 @@ export class DreameCardDialog extends LitElement {
                   role="tab"
                   aria-selected=${sheet.name === name ? "true" : "false"}
                   aria-pressed=${sheet.name === name ? "true" : "false"}
-                  @click=${(ev: MouseEvent) => this._handleTabClick(ev, sheet.name)}
+                  @click=${() => this._handleTabClick(sheet.name)}
                 >
                   <ha-icon icon=${sheet.icon}></ha-icon>
                   <span>${host.t(`sheet.${sheet.name}` as StringKey)}</span>
