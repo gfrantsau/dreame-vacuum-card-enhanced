@@ -585,7 +585,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Modes offered: the configured ones, without the map-only ones when there is no map. */
   private _modes(): Mode[] {
     const wanted = this._config?.modes?.length ? this._config.modes : ALL_MODES;
-    if (this._hidden("map")) return ["all", "rooms"].filter((m) => wanted.includes(m as Mode)) as Mode[];
+    if (this._hidden("map")) return ["all", "rooms"];
     const hasMap = !!this._model();
     return wanted.filter((m) => hasMap || m === "all" || m === "rooms");
   }
