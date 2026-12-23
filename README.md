@@ -218,7 +218,7 @@ hide: []
 | `map_height` | `number` | `0` | Fixed map height in pixels (the visual editor offers `0` to `1200`). `0` adapts automatically to the map's aspect ratio. |
 | `hide` | `string[]` | `[]` | Sections to hide: `header`, `alerts`, `status`, `map`, `modes`, `quick`, `actions`, `menu`. |
 
-> **Map-free cleaning control:** use `hide: [map]`. The card exposes only **All** and **Rooms** modes. **All** shows the read-only cleaning order; **Rooms** lets you select a cleaning sequence. When `Buttons` is hidden (`actions` in YAML), the control at the end of the room strip becomes **Start → Stop → Dock** according to the robot state.
+> **Map-free room control:** use `hide: [map]` with `default_mode: rooms` (and optionally `modes: [rooms]`) to keep the room selector visible without the map. The room chips show the selected cleaning order and the play button starts the selected rooms.
 
 ## Tile Card Features
 
