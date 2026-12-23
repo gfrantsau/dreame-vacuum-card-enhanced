@@ -173,7 +173,8 @@ export class DreameCard extends LitElement implements SheetHost {
 
     const targetChanged = this._config?.device_id !== config.device_id || this._config?.entity !== config.entity;
     this._config = { ...config };
-    this._mode = config.default_mode && ALL_MODES.includes(config.default_mode) ? config.default_mode : (config.modes?.[0] ?? "all");
+    const configuredMode = config.default_mode && ALL_MODES.includes(config.default_mode) ? config.default_mode : (config.modes?.[0] ?? "all");
+    this._mode = config.hide?.includes("map") && configuredMode !== "all" && configuredMode !== "rooms" ? "all" : configuredMode;
 
     if (targetChanged) this._resetRobotState();
 
@@ -584,6 +585,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Modes offered: the configured ones, without the map-only ones when there is no map. */
   private _modes(): Mode[] {
     const wanted = this._config?.modes?.length ? this._config.modes : ALL_MODES;
+    if (this._hidden("map")) return ["all", "rooms"].filter((m) => wanted.includes(m as Mode)) as Mode[];
     const hasMap = !!this._model();
     return wanted.filter((m) => hasMap || m === "all" || m === "rooms");
   }
@@ -1207,7 +1209,7 @@ export class DreameCard extends LitElement implements SheetHost {
           <ha-icon icon=${MODE_ICONS[m]}></ha-icon><span>${this.t(`mode.${m}` as StringKey)}</span>
         </button>`)}
       </div>
-      ${this._model() ? nothing : this._targetTools("chips")}`;
+      ${this._model() || this._hidden("map") ? nothing : this._targetTools("chips")}`;
   }
 
   /** The cleaning settings in use right now, as compact pills. */
