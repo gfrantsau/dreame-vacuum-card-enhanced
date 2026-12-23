@@ -173,7 +173,8 @@ export class DreameCard extends LitElement implements SheetHost {
 
     const targetChanged = this._config?.device_id !== config.device_id || this._config?.entity !== config.entity;
     this._config = { ...config };
-    this._mode = config.default_mode && ALL_MODES.includes(config.default_mode) ? config.default_mode : (config.modes?.[0] ?? "all");
+    const configuredMode = config.default_mode && ALL_MODES.includes(config.default_mode) ? config.default_mode : (config.modes?.[0] ?? "all");
+    this._mode = config.hide?.includes("map") && configuredMode !== "all" && configuredMode !== "rooms" ? "all" : configuredMode;
 
     if (targetChanged) this._resetRobotState();
 
@@ -584,6 +585,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Modes offered: the configured ones, without the map-only ones when there is no map. */
   private _modes(): Mode[] {
     const wanted = this._config?.modes?.length ? this._config.modes : ALL_MODES;
+    if (this._hidden("map")) return ["all", "rooms"];
     const hasMap = !!this._model();
     return wanted.filter((m) => hasMap || m === "all" || m === "rooms");
   }
@@ -738,7 +740,7 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("header") ? nothing : this._header()}
         ${this._hidden("alerts") ? nothing : this._alerts()}
         ${this._hidden("status") ? nothing : this._status()}
-        ${this._hidden("map") ? this._noMapRoomPicker() : this._map()}
+        ${this._hidden("map") ? this._noMapControls() : this._map()}
         ${this._hidden("modes") ? nothing : this._modesBar()}
         ${this._hidden("quick") ? nothing : this._quick()}
         ${this._hidden("actions") ? nothing : this._actions()}
@@ -1067,7 +1069,7 @@ export class DreameCard extends LitElement implements SheetHost {
    * runs, the current room is filled and the finished ones get a check. A chip
    * opens that room in the Rooms sheet, where the order can be changed.
    */
-  private _orderStrip() {
+  private _orderStrip(cls = "map-rooms") {
     const rooms = this._cleaningOrder();
     if (rooms.length < 2) return nothing;
     const v = this.vacuum;
@@ -1075,7 +1077,7 @@ export class DreameCard extends LitElement implements SheetHost {
     const current = running ? Number(v!.attributes.current_segment) : NaN;
     const done = new Set<number>(running && Array.isArray(v!.attributes.completed_segments) ? v!.attributes.completed_segments.map(Number) : []);
     const title = this.t("group.order");
-    return html`<div class="map-rooms" role="group" aria-label=${title} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
+    return html`<div class=${cls} role="group" aria-label=${title} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
       @pointerdown=${onStripPointerDown} @pointermove=${onStripPointerMove} @pointerup=${onStripPointerUp} @pointercancel=${onStripPointerUp}>
       <span class="strip-label" title=${title}><ha-icon icon="mdi:sort-numeric-ascending"></ha-icon><span>${title}</span></span>
       ${rooms.map((r, i) => {
@@ -1125,10 +1127,10 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   /** Room chips for rooms mode, with the selection order. */
-  private _roomChips(cls: string, withPrimary = false) {
+  private _roomChips(cls: string) {
     const rooms = this.rooms.filter((r) => !r.hidden);
     if (this.mode !== "rooms" || !rooms.length) return nothing;
-    const strip = html`<div class=${cls} role="group" aria-label=${this.t("mode.rooms")} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
+    return html`<div class=${cls} role="group" aria-label=${this.t("mode.rooms")} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
       @pointerdown=${onStripPointerDown} @pointermove=${onStripPointerMove} @pointerup=${onStripPointerUp} @pointercancel=${onStripPointerUp}>
       ${rooms.map((r) => {
         const i = this._selected.indexOf(r.id);
@@ -1137,19 +1139,35 @@ export class DreameCard extends LitElement implements SheetHost {
         </button>`;
       })}
     </div>`;
-    if (!withPrimary) return strip;
-    const primary = this._primary();
-    return html`<div class="no-map-room-picker">
-      ${strip}
-      <button class="no-map-room-play" ?disabled=${!primary.run} aria-label=${primary.label} title=${primary.label} @click=${() => primary.run?.()}>
-        <ha-icon icon=${primary.icon}></ha-icon>
-      </button>
-    </div>`;
   }
 
-  /** Room selector shown when the map section is explicitly hidden. */
-  private _noMapRoomPicker() {
-    return this._roomChips("no-map-rooms", true);
+  private _noMapAction() {
+    const v = this.vacuum;
+    const entity_id = this.res.vacuum;
+    let label = this.t("action.start");
+    let icon = "mdi:play";
+    let run: (() => void) | undefined;
+    if (v && hasValue(v)) {
+      if (RUNNING.has(v.state)) {
+        label = this.t("action.stop"); icon = "mdi:stop";
+        run = () => this._call("vacuum", "stop", { entity_id });
+      } else if (v.state !== "docked" && v.state !== "charging") {
+        label = this.t("action.dock"); icon = "mdi:home-import-outline";
+        run = () => this._call("vacuum", "return_to_base", { entity_id });
+      } else {
+        run = () => this._primary().run?.();
+      }
+    }
+    return html`<button class="no-map-room-play no-map-action" aria-label=${label} title=${label} @click=${() => run?.()}>
+      <ha-icon icon=${icon}></ha-icon>
+    </button>`;
+  }
+
+  private _noMapControls() {
+    const strip = this.mode === "all" ? this._orderStrip("no-map-rooms") : this._roomChips("no-map-rooms");
+    if (strip === nothing) return nothing;
+    const action = this._hidden("actions") ? this._noMapAction() : nothing;
+    return html`<div class="no-map-control-strip">${strip}${action}</div>`;
   }
 
   /**
@@ -1207,7 +1225,7 @@ export class DreameCard extends LitElement implements SheetHost {
           <ha-icon icon=${MODE_ICONS[m]}></ha-icon><span>${this.t(`mode.${m}` as StringKey)}</span>
         </button>`)}
       </div>
-      ${this._model() ? nothing : this._targetTools("chips")}`;
+      ${this._model() || this._hidden("map") ? nothing : this._targetTools("chips")}`;
   }
 
   /** The cleaning settings in use right now, as compact pills. */
