@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.93] - 2026-12-24
+
+### Fixes
+- **Map startup**: request the rendered map image even while the map camera is temporarily unavailable or calibration data has not arrived yet, allowing the Dreame integration to initialize the map without opening its device page.
+
+[0.1.93]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.93
+
 ## [0.1.92] - 2026-12-23
 
 ### Fixes
