@@ -635,12 +635,13 @@ export class DreameCard extends LitElement implements SheetHost {
     return !hasValue(mapData) || (!!this._loader.error && !this._loader.loading);
   }
 
-  /** Loads the camera image to learn its size (needed for the calibration). */
+  /** Loads the camera image even while the entity is unavailable so the integration gets its initial map request. */
   private _loadImage() {
     const cam = this.mapCamera;
-    const url: string | undefined = hasValue(cam) ? cam.attributes.entity_picture : undefined;
+    const url: string | undefined = typeof cam?.attributes.entity_picture === "string" ? cam.attributes.entity_picture : undefined;
     if (!url || url === this._image?.url || url === this._imageLoading) return;
-    if (!Array.isArray(cam?.attributes.calibration_points)) return;
+    // Calibration may arrive after the first image request. Keep loading the image so the camera
+    // proxy can wake the integration and make the map attributes available.
     this._imageLoading = url;
     const img = new Image();
     img.onload = () => {
