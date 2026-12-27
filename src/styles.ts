@@ -731,6 +731,12 @@ export const cardStyles = css`
   .button:disabled {
     opacity: .34;
   }
+  .button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .button.icon:active:not(:disabled) {
+    transform: scale(0.92);
+  }
   .button:focus-visible {
     outline: 2px solid var(--card-accent);
     outline-offset: 0;
