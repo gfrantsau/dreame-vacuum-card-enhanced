@@ -12,6 +12,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import { hasValue, isUsable, type Resolved } from "./entities";
 import type { HassEntity, HomeAssistant } from "./types";
 import type { StringKey } from "./localize";
+import { HAS_POPOVER } from "./popover";
 
 export interface ConfirmationRequest {
   label: string;
@@ -19,6 +20,12 @@ export interface ConfirmationRequest {
 }
 
 /** What a row needs from the card. */
+/** Use an in-card popover for selects on Android; iOS keeps the native picker. */
+export const USE_ANDROID_SELECT =
+  HAS_POPOVER &&
+  typeof navigator !== "undefined" &&
+  /Android/i.test(navigator.userAgent);
+
 export interface Host {
   hass: HomeAssistant;
   res: Resolved;
@@ -44,6 +51,10 @@ export interface Host {
   /** Pending confirmation popup, if any. */
   confirmation?: ConfirmationRequest;
   confirm(request: ConfirmationRequest | undefined): void;
+  /** Opens or closes the custom option menu anchored to a select control. */
+  openMenu(id: string, anchor: HTMLElement, keyboard: boolean): void;
+  /** Entity id of the select whose custom menu is open, if any. */
+  menuFor?: string;
 }
 
 
@@ -112,10 +123,26 @@ export function anyRow(host: Host, keys: string[]): boolean {
   });
 }
 
-/** Pill showing the current option through the native select control used across the card. */
+/** Select pill: custom popover on Android, native platform picker everywhere else. */
 export function selectPill(host: Host, st: HassEntity, name: string, cls = "pill") {
   const current = host.value(st.entity_id) ?? st.state;
   const options: string[] = st.attributes.options ?? [];
+
+  if (USE_ANDROID_SELECT) {
+    const open = host.menuFor === st.entity_id;
+    return html`<button
+      type="button"
+      class="${cls}"
+      aria-haspopup="listbox"
+      aria-expanded=${open ? "true" : "false"}
+      aria-label=${`${name}: ${host.fmt(st, current)}`}
+      @click=${(e: MouseEvent) => host.openMenu(st.entity_id, e.currentTarget as HTMLElement, e.detail === 0)}
+    >
+      <span class="pill-value">${host.fmt(st, current)}</span>
+      <ha-icon class="pill-chevron" icon=${open ? "mdi:menu-up" : "mdi:menu-down"}></ha-icon>
+    </button>`;
+  }
+
   return html`<label class="${cls}">
     <span class="pill-value">${host.fmt(st, current)}</span>
     <ha-icon class="pill-chevron" icon="mdi:menu-down"></ha-icon>

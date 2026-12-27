@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.94] - 2026-12-27
+
+### Fixes
+- **Android select menus**: replace the platform picker used by select pills and floor selection with an in-card popover menu on Android, allowing the same control to close the menu on a second tap while preserving native iOS selectors.
+
+[0.1.94]: https://github.com/gfrantsau/dreame-vacuum-card-enhanced/releases/tag/v0.1.94
 ## [0.1.93] - 2026-12-24
 
 ### Fixes

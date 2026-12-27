@@ -24,7 +24,7 @@ import { MapLoader } from "./map/loader";
 import { buildImageMap, readCarpets, readFurniture, readObstacles, type Furniture, type ImageMap, type MapModel, type Obstacle } from "./map/model";
 import { worldBox } from "./map/viewport";
 import { MAX_ZONES, roomColor, type RoomInfo } from "./map/map-view";
-import { numberInput, onKey, selectPill, type ConfirmationRequest } from "./controls";
+import { numberInput, onKey, selectPill, USE_ANDROID_SELECT, type ConfirmationRequest } from "./controls";
 import { Popover } from "./popover";
 import { REMOTE_MOVES, RemoteController, type RemoteDir } from "./remote";
 import { HistoryMapCache, historyMapKey } from "./history-cache";
@@ -128,6 +128,8 @@ export class DreameCard extends LitElement implements SheetHost {
   private _image?: { url: string; width: number; height: number };
   private _imageLoading?: string;
   private _imageModel?: { key: HassEntity; image: object; model?: ImageMap };
+  /** Option menu shared by all select controls, including selects rendered inside the sheet dialog. */
+  private _options = new Popover(this, "select-menu");
   remoteDir?: RemoteDir;
   remoteFast = false;
   private _remote = new RemoteController(
@@ -494,6 +496,16 @@ export class DreameCard extends LitElement implements SheetHost {
     this._requestUpdate();
   }
 
+  /** Opens or closes the option menu of a select. */
+  openMenu(id: string, anchor: HTMLElement, keyboard: boolean) {
+    this._options.open(id, anchor, keyboard);
+  }
+
+  /** Entity id of the select whose option list is currently open. */
+  get menuFor(): string | undefined {
+    return this._options.key;
+  }
+
   /** Starts moving in a direction, repeating the move until remoteStop(). */
   remoteStart(dir: RemoteDir) {
     if (this.remoteDir === dir) return;
@@ -745,6 +757,7 @@ export class DreameCard extends LitElement implements SheetHost {
         ${this._hidden("actions") ? nothing : this._actions()}
         ${this._hidden("menu") ? nothing : this._menu()}
       </div>
+      ${this._selectMenu()}
       ${this._sheet ? nothing : this._obstaclePanel()}
       ${this.confirmation
         ? html`
@@ -1155,6 +1168,22 @@ export class DreameCard extends LitElement implements SheetHost {
     const content = html`<ha-icon icon="mdi:layers-outline"></ha-icon><span class="chip-value">${this.fmt(st, current)}</span>`;
     const v = this.vacuum;
     if (v && RUNNING.has(v.state)) return html`<span class="chip floor" title=${label}>${content}</span>`;
+
+    if (USE_ANDROID_SELECT) {
+      const open = this.menuFor === id;
+      return html`<button
+        type="button"
+        class="chip floor"
+        title=${label}
+        aria-haspopup="listbox"
+        aria-expanded=${open ? "true" : "false"}
+        aria-label=${label}
+        @click=${(e: MouseEvent) => this.openMenu(id, e.currentTarget as HTMLElement, e.detail === 0)}
+      >
+        ${content}<ha-icon class="chevron" icon=${open ? "mdi:menu-up" : "mdi:menu-down"}></ha-icon>
+      </button>`;
+    }
+
     return html`<label class="chip floor" title=${label}>${content}<ha-icon class="chevron" icon="mdi:menu-down"></ha-icon>
       <select aria-label=${name} .value=${current} @change=${(e: Event) => this.setOption(id, (e.target as HTMLSelectElement).value)}>
         ${options.map((o) => html`<option value=${o} ?selected=${o === current}>${this.fmt(st, o)}</option>`)}
@@ -1314,7 +1343,31 @@ export class DreameCard extends LitElement implements SheetHost {
     requestAnimationFrame(() => requestAnimationFrame(restore));
   }
 
+  /** Renders the shared select menu for the currently open Android select. */
+  private _selectMenu() {
+    const id = this.menuFor;
+    const st = this.st(id);
+    const current = id && st ? this.value(id) ?? st.state : undefined;
+    const options: string[] = st?.attributes.options ?? [];
+    const items = st && id
+      ? options.map((o) => html`<button
+          type="button"
+          class="menu-option"
+          role="option"
+          aria-selected=${o === current ? "true" : "false"}
+          @click=${() => {
+            if (o !== current) this.setOption(id, o);
+            this._options.close();
+          }}
+        >
+          <ha-icon class="menu-check" icon="mdi:check"></ha-icon>
+          <span>${this.fmt(st, o)}</span>
+        </button>`)
+      : nothing;
+    return this._options.render(items, "listbox", id ? this.label(id) : "");
+  }
   private _openSheet(name: SheetName) {
+    this._options.close();
     const scrollSnapshot = this._sheetScrollSnapshot();
     if (name !== "remote") this._remoteHalt(true);
     this._sheet = name;
@@ -1346,6 +1399,7 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   private _closeSheet() {
+    this._options.close();
     this._remoteHalt(true);
     this._sheet = undefined;
     this.confirmation = undefined;
