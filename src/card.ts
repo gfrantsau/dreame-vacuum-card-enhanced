@@ -142,122 +142,7 @@ export class DreameCard extends LitElement implements SheetHost {
   private _extrasCache?: { key?: HassEntity; furniture: Furniture[]; carpets: number[][]; obstacles: Obstacle[] };
   private _historyMapStatus = new Map<string, { status: HistoryMapStatus; token?: string }>();
   private _historyMapCache = new HistoryMapCache();
-  private _scrollTargets = new Set<EventTarget>();
-  private _scrollEndTimer?: number;
-  private _touching = false;
-  private _scrolling = false;
-  private _deferredUpdate = false;
-
-  private _deferDuringTouchScroll() {
-    return typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
-  }
-
-  private _isScrollableElement(element: Element): element is HTMLElement {
-    if (!(element instanceof HTMLElement)) return false;
-    const style = window.getComputedStyle(element);
-    return ["auto", "scroll"].includes(style.overflowY);
-  }
-
-  private _scheduleScrollEnd(delay = 160) {
-    if (this._scrollEndTimer !== undefined) window.clearTimeout(this._scrollEndTimer);
-    this._scrollEndTimer = window.setTimeout(() => {
-      this._scrollEndTimer = undefined;
-      this._scrolling = false;
-      if (!this._deferredUpdate) return;
-      this._deferredUpdate = false;
-      this.requestUpdate();
-      this._sheetDialog?.requestUpdate();
-    }, delay);
-  }
-
-  private _onScroll = () => {
-    if (!this._deferDuringTouchScroll()) return;
-    this._scrolling = true;
-    this._scheduleScrollEnd();
-  };
-
-  private _onTouchStart = () => {
-    if (!this._deferDuringTouchScroll()) return;
-    this._touching = true;
-  };
-
-  private _onTouchMove = () => {
-    if (!this._deferDuringTouchScroll() || !this._touching) return;
-    this._scrolling = true;
-    this._scheduleScrollEnd(250);
-  };
-
-  private _onTouchEnd = () => {
-    if (!this._deferDuringTouchScroll()) return;
-    this._touching = false;
-    if (this._scrolling) this._scheduleScrollEnd(250);
-  };
-
-  private _detachScrollGuard() {
-    for (const target of this._scrollTargets) {
-      target.removeEventListener("scroll", this._onScroll);
-      target.removeEventListener("scrollend", this._onScroll);
-    }
-    this._scrollTargets.clear();
-
-    if (typeof window !== "undefined") {
-      window.removeEventListener("touchstart", this._onTouchStart, true);
-      window.removeEventListener("touchmove", this._onTouchMove, true);
-      window.removeEventListener("touchend", this._onTouchEnd, true);
-      window.removeEventListener("touchcancel", this._onTouchEnd, true);
-    }
-    if (this._scrollEndTimer !== undefined) {
-      window.clearTimeout(this._scrollEndTimer);
-      this._scrollEndTimer = undefined;
-    }
-    this._touching = false;
-    this._scrolling = false;
-  }
-
-  private _attachScrollGuard() {
-    if (!this._deferDuringTouchScroll()) return;
-    this._detachScrollGuard();
-
-    const addTarget = (target: EventTarget) => {
-      if (this._scrollTargets.has(target)) return;
-      this._scrollTargets.add(target);
-      target.addEventListener("scroll", this._onScroll, { passive: true });
-      target.addEventListener("scrollend", this._onScroll, { passive: true });
-    };
-
-    let node: Node | null = this;
-    while (node) {
-      const parent: Node | null = node.parentNode;
-      if (parent) {
-        node = parent;
-        continue;
-      }
-
-      const root = node.getRootNode();
-      if (!(root instanceof ShadowRoot)) break;
-
-      for (const element of root.querySelectorAll("*")) {
-        if (this._isScrollableElement(element)) addTarget(element);
-      }
-      node = root.host;
-    }
-
-    if (typeof document !== "undefined" && document.scrollingElement) {
-      addTarget(document.scrollingElement);
-    }
-    if (typeof window !== "undefined") {
-      window.addEventListener("touchstart", this._onTouchStart, { capture: true, passive: true });
-      window.addEventListener("touchmove", this._onTouchMove, { capture: true, passive: true });
-      window.addEventListener("touchend", this._onTouchEnd, { capture: true, passive: true });
-      window.addEventListener("touchcancel", this._onTouchEnd, { capture: true, passive: true });
-    }
-  }
-
   private _requestUpdate() {
-    if (this._scrolling) {
-      this._deferredUpdate = true;
-      return;
-    }
     this.requestUpdate();
     this._sheetDialog?.requestUpdate();
   }
@@ -376,7 +261,6 @@ export class DreameCard extends LitElement implements SheetHost {
   connectedCallback() {
     super.connectedCallback();
     document.addEventListener("visibilitychange", this._onVisibility);
-    this._attachScrollGuard();
     this._syncMap();
   }
 
@@ -397,7 +281,6 @@ export class DreameCard extends LitElement implements SheetHost {
       cancelAnimationFrame(this._stripFadeFrame);
       this._stripFadeFrame = undefined;
     }
-    this._detachScrollGuard();
     this._sheetDialog?.remove();
     this._sheetDialog = undefined;
     super.disconnectedCallback();

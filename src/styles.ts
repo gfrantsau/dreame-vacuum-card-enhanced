@@ -12,7 +12,6 @@ import { css } from "lit";
 export const cardStyles = css`
   :host {
     display: block;
-    overflow-anchor: none;
     --card-accent: var(--state-vacuum-active-color, var(--teal-color, #009688));
     --tile-color: var(--state-inactive-color, #9e9e9e);
     --radius: var(--ha-card-features-border-radius, var(--ha-border-radius-lg, 12px));
@@ -20,6 +19,7 @@ export const cardStyles = css`
   ha-card {
     height: 100%;
     overflow: hidden;
+    transition: none !important;
   }
   .card {
     display: flex;
