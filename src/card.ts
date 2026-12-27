@@ -155,8 +155,7 @@ export class DreameCard extends LitElement implements SheetHost {
   private _isScrollableElement(element: Element): element is HTMLElement {
     if (!(element instanceof HTMLElement)) return false;
     const style = window.getComputedStyle(element);
-    if (!["auto", "scroll"].includes(style.overflowY)) return false;
-    return element.scrollHeight > element.clientHeight;
+    return ["auto", "scroll"].includes(style.overflowY);
   }
 
   private _scheduleScrollEnd(delay = 160) {
