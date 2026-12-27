@@ -60,9 +60,8 @@ export const cardStyles = css`
   }
   [role="button"]:focus-visible,
   button:focus-visible {
-    outline: 2px solid var(--card-accent);
-    outline-offset: 2px;
-    border-radius: var(--ha-border-radius-md, 8px);
+    outline: none;
+    box-shadow: 0 0 0 2px var(--card-accent);
   }
 
   /* ---------------------------------------------------------- header (tile) */
