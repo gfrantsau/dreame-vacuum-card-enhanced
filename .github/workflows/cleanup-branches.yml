@@ -94,7 +94,7 @@ jobs:
           echo "Deep workflow-run cleanup completed."
 
       - name: Deep cleanup of old workflow runs now
-        if: contains(github.event.head_commit.message, '[deep-cleanup-runs-now]')
+        if: contains(github.event.head_commit.message, '[deep-cleanup-final]')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
