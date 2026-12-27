@@ -39,6 +39,9 @@ export const cardStyles = css`
     margin: 0;
     padding: 0;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-appearance: none;
+    appearance: none;
   }
   button:disabled {
     cursor: not-allowed;
@@ -58,13 +61,10 @@ export const cardStyles = css`
     cursor: pointer;
     outline: none;
   }
-  button:focus {
-    outline: none !important;
-  }
-  [role="button"]:focus-visible,
+  button:focus,
   button:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--card-accent);
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   /* ---------------------------------------------------------- header (tile) */
