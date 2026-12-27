@@ -17,7 +17,7 @@ export const cardStyles = css`
     --radius: var(--ha-card-features-border-radius, var(--ha-border-radius-lg, 12px));
   }
   ha-card {
-    height: 100%;
+    height: auto;
     overflow: hidden;
   }
   .card {
