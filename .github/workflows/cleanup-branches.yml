@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: cleanup-release-api
+  group: cleanup-main
   cancel-in-progress: false
 
 jobs:
@@ -33,39 +33,3 @@ jobs:
               echo "Deleting branch: $branch"
               gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/$branch"
             done
-
-      - name: One-time release cleanup
-        if: contains(github.event.head_commit.message, '[release-cleanup-api]')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          echo "Deleting all releases except the two newest..."
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
-          jq -r '
-            map(.[]) |
-            sort_by(.published_at) |
-            reverse |
-            .[2:][] |
-            "\(.id)\t\(.tag_name)"
-          ' |
-          while IFS=$'\t' read -r release_id tag; do
-            [[ -n "$release_id" ]] || continue
-            echo "Deleting release $tag ($release_id)"
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$release_id"
-          done
-
-          echo "Removing leftover version tags older than v0.1.111..."
-          gh api --paginate "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name' |
-            while IFS= read -r tag; do
-              [[ "$tag" =~ ^v0\.1\.[0-9]+$ ]] || continue
-              case "$tag" in
-                v0.1.111|v0.1.112) continue ;;
-              esac
-              echo "Deleting tag $tag"
-              gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag"
-            done
-
-          echo "Release cleanup completed."
