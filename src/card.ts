@@ -1005,8 +1005,9 @@ export class DreameCard extends LitElement implements SheetHost {
       const rot = (((model.rotation ?? 0) + (cfg.rotate ?? 0)) % 360 + 360) % 360;
       const wb = worldBox(model.bounds, rot);
       const aspect = Math.min(1.8, Math.max(0.8, (wb.maxX - wb.minX) / Math.max(1, wb.maxY - wb.minY)));
-      // Map height from its shape plus the band reserved for the bottom strip (100cqw = card width)
-      const size = cfg.map_height ? `height:${Number(cfg.map_height)}px` : `height:calc(100cqw / ${aspect.toFixed(3)} + ${MAP_BOTTOM_BAND}px)`;
+      // Map height from its shape plus the band reserved for the bottom strip.
+      // --map-width uses cqw normally and a viewport-width fallback on iOS.
+      const size = cfg.map_height ? `height:${Number(cfg.map_height)}px` : `height:calc(var(--map-width, 100cqw) / ${aspect.toFixed(3)} + ${MAP_BOTTOM_BAND}px)`;
       let hint = "";
       if (mode === "zone") {
         hint = this._zones.length >= MAX_ZONES ? this.t("map.max_zones", { n: MAX_ZONES }) : this.t(this._zones.length ? "hint.zone_edit" : "hint.zone");
