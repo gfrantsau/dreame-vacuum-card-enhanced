@@ -92,3 +92,45 @@ jobs:
           done
 
           echo "Deep workflow-run cleanup completed."
+
+      - name: Deep cleanup of old workflow runs now
+        if: contains(github.event.head_commit.message, '[deep-cleanup-runs-now]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Cancelling old in-progress workflow runs..."
+          gh run list             --repo "$GITHUB_REPOSITORY"             --all             --limit 1000             --json databaseId,status,headSha |
+          jq -r --arg current "$GITHUB_RUN_ID" --arg sha "$GITHUB_SHA" '
+            .[] |
+            select((.databaseId|tostring) != $current) |
+            select(.headSha != $sha) |
+            select(.status != "completed") |
+            .databaseId
+          ' |
+          while IFS= read -r run_id; do
+            [[ -n "$run_id" ]] || continue
+            echo "Cancelling workflow run $run_id"
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/cancel" >/dev/null || true
+          done
+
+          echo "Deleting old completed workflow runs, keeping the newest completed run of each workflow..."
+          gh run list             --repo "$GITHUB_REPOSITORY"             --all             --limit 1000             --json databaseId,name,status,createdAt |
+          jq -r '
+            map(select(.status == "completed")) |
+            sort_by(.createdAt) |
+            reverse |
+            group_by(.name) |
+            .[] |
+            .[1:][] |
+            .databaseId
+          ' |
+          while IFS= read -r run_id; do
+            [[ -n "$run_id" ]] || continue
+            echo "Deleting workflow run $run_id"
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" >/dev/null || true
+          done
+
+          echo "Deep workflow-run cleanup completed."
