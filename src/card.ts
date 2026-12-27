@@ -227,7 +227,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
     let node: Node | null = this;
     while (node) {
-      const parent = node.parentNode;
+      const parent: Node | null = node.parentNode;
       if (parent) {
         node = parent;
         continue;
