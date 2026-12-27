@@ -58,6 +58,9 @@ export const cardStyles = css`
     cursor: pointer;
     outline: none;
   }
+  button:focus {
+    outline: none !important;
+  }
   [role="button"]:focus-visible,
   button:focus-visible {
     outline: none;
