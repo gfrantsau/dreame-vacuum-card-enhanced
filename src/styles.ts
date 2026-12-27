@@ -422,6 +422,13 @@ export const cardStyles = css`
   .map-rooms .chip.done .order {
     opacity: 0.72;
   }
+  @media (hover: none) and (pointer: coarse) {
+    .map-rooms .chip {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .map-tools .chip:hover,
     .map-rooms .chip:hover {
