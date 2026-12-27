@@ -333,7 +333,8 @@ export class DreameCardMap extends LitElement {
     if (!this._view || !this.model || ev.button > 0) return;
     this._cancelViewAnimation();
     if ((ev.target as Element).closest?.(".overlay-control")) return;
-    (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
+    const capture = this.mode === "zone" || this.mode === "spot" || this.mode === "goto" || this.zoomed;
+    if (capture) (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
     const p = this._local(ev);
     this._pointers.set(ev.pointerId, p);
     if (this._pointers.size === 2) {
