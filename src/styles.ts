@@ -680,67 +680,59 @@ export const cardStyles = css`
   /* ---------------------------------------------------------- action buttons */
   .actions {
     display: flex;
-    gap: var(--ha-space-2, 8px);
+    min-width: 0;
+    box-sizing: border-box;
+    gap: 10px;
+    padding: 10px 20px 18px;
   }
   .button {
-    position: relative;
-    overflow: hidden;
-    z-index: 0;
     flex: 1 1 0;
     min-width: 0;
-    height: 42px;
+    height: 52px;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     padding: 0 12px;
-    border-radius: var(--radius);
-    font-size: var(--ha-font-size-m, 14px);
-    font-weight: var(--ha-font-weight-medium, 500);
+    box-sizing: border-box;
+    border-radius: 26px;
+    font-size: 15px;
+    font-weight: 600;
     color: var(--primary-text-color);
-    --mdc-icon-size: 20px;
-  }
-  .button::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--disabled-color, #bdbdbd);
-    opacity: 0.2;
-    transition: opacity 180ms ease-in-out;
-    pointer-events: none;
-    z-index: -1;
-  }
-  @media (hover: hover) and (pointer: fine) {
-  .button:hover:not(:disabled)::before {
-    opacity: 0.3;
-  }
+    --mdc-icon-size: 18px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.08);
+    transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
   }
   .button.primary {
     flex: 2 1 0;
-    color: var(--text-primary-color, #fff);
-  }
-  .button.primary::before {
-    background: var(--card-accent);
-    opacity: 1;
-  }
-  @media (hover: hover) and (pointer: fine) {
-  .button.primary:hover:not(:disabled)::before {
-    opacity: 0.9;
-  }
+    color: #17120a;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--card-accent) 85%, #fff), var(--card-accent));
+    border-color: transparent;
+    box-shadow: 0 10px 26px -10px var(--card-accent);
   }
   .button.icon {
-    flex: 0 0 42px;
+    flex: 0 0 52px;
     padding: 0;
+    border-radius: 26px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .button:hover:not(:disabled) {
+      background: rgba(255,255,255,.08);
+      border-color: rgba(255,255,255,.11);
+      transform: translateY(-1px);
+    }
+    .button.primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--card-accent) 90%, #fff), var(--card-accent));
+    }
   }
   .button:disabled {
-    color: var(--disabled-text-color, #bdbdbd);
+    opacity: .34;
   }
-  .button.primary:disabled {
-    color: var(--secondary-text-color);
-  }
-  .button.primary:disabled::before {
-    background: var(--disabled-color, #bdbdbd);
-    opacity: 0.35;
+  .button:focus-visible {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 0;
+    border-radius: 26px;
   }
   .button span {
     overflow: hidden;
