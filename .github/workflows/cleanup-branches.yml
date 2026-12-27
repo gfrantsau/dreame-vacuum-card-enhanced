@@ -8,9 +8,10 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
-  group: cleanup-deep-once
+  group: cleanup-final-once
   cancel-in-progress: false
 
 jobs:
@@ -94,7 +95,7 @@ jobs:
           echo "Deep workflow-run cleanup completed."
 
       - name: Deep cleanup of old workflow runs now
-        if: contains(github.event.head_commit.message, '[deep-cleanup-final]')
+        if: contains(github.event.head_commit.message, '[deep-cleanup-actions-write]')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
