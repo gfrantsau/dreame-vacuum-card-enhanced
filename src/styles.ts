@@ -19,7 +19,6 @@ export const cardStyles = css`
   ha-card {
     height: 100%;
     overflow: hidden;
-    transition: none !important;
   }
   .card {
     display: flex;
@@ -27,6 +26,7 @@ export const cardStyles = css`
     gap: var(--ha-space-3, 12px);
     padding: 0 var(--ha-space-3, 12px) var(--ha-space-3, 12px);
     container-type: inline-size;
+    --map-width: 100cqw;
     font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
     color: var(--primary-text-color);
     -webkit-font-smoothing: antialiased;
@@ -747,6 +747,45 @@ export const cardStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+
+  /*
+   * iOS WKWebView can jitter/reset an ancestor scroller when a dynamically
+   * rendered Shadow DOM subtree uses inline-size container containment.
+   * Keep container queries on desktop, but remove the containment on iOS touch
+   * devices and use the viewport for the one size calculation that depends on
+   * cqw.
+   */
+  @supports (-webkit-touch-callout: none) {
+    @media (hover: none) and (pointer: coarse) {
+      .card {
+        container-type: normal;
+        --map-width: calc(100vw - 24px);
+      }
+
+      .strip-label {
+        padding: 0 7px;
+      }
+
+      .strip-label span {
+        display: none;
+      }
+
+      .option span {
+        display: none;
+      }
+
+      .menu {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      @media (max-width: 280px) {
+        .quick {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    }
   }
 
   /* ---------------------------------------------------------- menu */
