@@ -18,7 +18,7 @@ export const cardStyles = css`
   }
   ha-card {
     height: 100%;
-    overflow: hidden;
+    overflow: visible;
   }
   .card {
     display: flex;
