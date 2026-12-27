@@ -1,6 +1,6 @@
 {
   "name": "dreame-vacuum-card",
-  "version": "0.1.107",
+  "version": "0.1.108",
   "description": "Home Assistant card for Dreame robot vacuums with the Tasshack dreame-vacuum integration",
   "type": "module",
   "private": true,
