@@ -726,15 +726,15 @@ export const cardStyles = css`
     .button.primary:hover:not(:disabled) {
       background: linear-gradient(135deg, color-mix(in srgb, var(--card-accent) 90%, #fff), var(--card-accent));
     }
-    .button:active:not(:disabled) {
-      transform: scale(0.97);
-    }
-    .button.icon:active:not(:disabled) {
-      transform: scale(0.92);
-    }
   }
   .button:disabled {
     opacity: .34;
+  }
+  .button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .button.icon:active:not(:disabled) {
+    transform: scale(0.92);
   }
   .button:focus-visible {
     outline: 2px solid var(--card-accent);
